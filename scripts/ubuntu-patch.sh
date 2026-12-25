@@ -137,17 +137,17 @@ fix_opencode_path() {
 ai_npm_install() {
   [ "$1" = "1" ] || return 0
   step "$4"
-  npm install -g "$2" >/dev/null 2>&1 || err "$4 install failed (npm: $2)"
+  timeout 600 npm install -g "$2" </dev/null >/dev/null 2>&1 || err "$4 install failed/timed out (npm: $2)"
   have "$3" && ok "$3 → $(command -v "$3")" || warn "$3 not on PATH yet"
 }
 
 if [ "${AK_INSTALL_MIMO:-1}" = "1" ]; then
   step "MiMo Code"
-  curl -fsSL https://mimo.xiaomi.com/install | bash >/dev/null 2>&1 || \
+  curl -fsSL --connect-timeout 10 --max-time 120 https://mimo.xiaomi.com/install | timeout 300 bash >/dev/null 2>&1 || \
     warn "official MiMo installer failed — trying npm fallback"
   fix_mimo_path
   if ! have mimo; then
-    npm install -g @mimo-ai/cli >/dev/null 2>&1 || err "MiMo install failed"
+    timeout 600 npm install -g @mimo-ai/cli </dev/null >/dev/null 2>&1 || err "MiMo install failed/timed out"
     fix_mimo_path
   fi
   have mimo && ok "mimo → $(command -v mimo)" || warn "mimo not on PATH yet"
@@ -155,11 +155,11 @@ fi
 
 if [ "${AK_INSTALL_OPENCODE:-0}" = "1" ]; then
   step "OpenCode"
-  curl -fsSL https://opencode.ai/install | bash >/dev/null 2>&1 || \
+  curl -fsSL --connect-timeout 10 --max-time 120 https://opencode.ai/install | timeout 300 bash >/dev/null 2>&1 || \
     warn "official OpenCode installer failed — trying npm fallback"
   fix_opencode_path
   if ! have opencode; then
-    npm install -g opencode-ai >/dev/null 2>&1 || err "OpenCode install failed"
+    timeout 600 npm install -g opencode-ai </dev/null >/dev/null 2>&1 || err "OpenCode install failed/timed out"
     fix_opencode_path
   fi
   have opencode && ok "opencode → $(command -v opencode)" || warn "opencode not on PATH yet"
@@ -196,8 +196,8 @@ ai_npm_install "${AK_INSTALL_COPILOT:-0}" "@github/copilot"           copilot  "
 if [ "${AK_INSTALL_AIDER:-0}" = "1" ]; then
   step "Aider"
   have pipx || apt_try pipx
-  pipx install aider-chat >/dev/null 2>&1 || pipx upgrade aider-chat >/dev/null 2>&1 || \
-    { pip install --user --break-system-packages aider-chat >/dev/null 2>&1 || err "Aider install failed"; }
+  timeout 600 pipx install aider-chat </dev/null >/dev/null 2>&1 || timeout 600 pipx upgrade aider-chat </dev/null >/dev/null 2>&1 || \
+    { timeout 600 pip install --user --break-system-packages aider-chat </dev/null >/dev/null 2>&1 || err "Aider install failed/timed out"; }
   export PATH="$HOME/.local/bin:$PATH"
   have aider && ok "aider → $(command -v aider)"
 fi

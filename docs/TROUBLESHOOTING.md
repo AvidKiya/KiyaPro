@@ -46,8 +46,12 @@ If you installed Ubuntu under a different distro name, set
 
 That step is cosmetic (shell theme) and downloads from GitHub with all
 output silenced, so on a slow/stalled network it can look frozen.
-Since 4.4.3 it is bounded by timeouts and skipped automatically.
-On 4.4.2 or older: wait 2–3 minutes, then press Ctrl+C once or twice —
+Since 4.4.3 it is bounded by timeouts and skipped automatically;
+since 4.4.4 **every** network install in the patch (AI CLIs, pipx/npm
+packs, Vosk voice models) is time-bounded the same way — a stalled
+download warns and setup continues, and the final verification table
+shows exactly which tools are present. On 4.4.2 or older: wait
+2–3 minutes, then press Ctrl+C once or twice —
 nothing is damaged (every step is idempotent). Then update and resume:
 
 ```bash

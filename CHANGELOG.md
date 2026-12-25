@@ -3,6 +3,26 @@
 All notable changes to Avid Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.4] — 2026-12-25
+
+### Fixed
+- **All remaining silent network installs in the Ubuntu patch are
+  now time-bounded** (same hang class as 4.4.3, found by auditing
+  every `>/dev/null` network call): AI CLI installers
+  (`curl … | bash` for MiMo/OpenCode, `npm install -g` for
+  Claude/Codex/Gemini/Qwen/Copilot and the fallbacks, pipx/pip for
+  Aider), capability-pack pipx/npm/pip installs and the Vosk model
+  downloads. Generous bounds (curl `--max-time` 120–600s, `timeout`
+  300–600s, stdin `/dev/null`); on timeout the step warns and setup
+  continues, and the final verification table shows exactly what
+  is present. Re-running setup is fully resumable: Termux packages,
+  the Ubuntu container, config, `ai.env`, bashrc/fish hooks and
+  already-installed Ubuntu tools/pipx apps/Vosk models are detected
+  and skipped (only quick version checks / updates run), while
+  missing pieces — e.g. the AI and voice steps skipped after a
+  Ctrl+C — are installed. The static hang-guard test now also
+  covers the AI and voice-pack bounds.
+
 ## [4.4.3] — 2026-12-25
 
 ### Fixed
