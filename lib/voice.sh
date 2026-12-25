@@ -42,7 +42,7 @@ ak_voice_status() {
   fi
   local r; r="$(ak_ubuntu_rootfs 2>/dev/null)"
   if [ -n "$r" ] && [ -d "$r/opt/voice-venv" ]; then
-    ak_system_line "Offline STT" "Vosk venv ✓ ($( [ -d "$r/root/.avid-launcher/vosk-model-fa" ] && echo 'fa model ✓' || echo 'no fa model'))"
+    ak_system_line "Offline STT" "Vosk venv ✓ ($( [ -d "$r/root/.avid-launcher/vosk-model-fa" ] && echo 'fa ✓' || echo 'no fa model') · $( [ -d "$r/root/.avid-launcher/vosk-model-en-us" ] && echo 'en ✓' || echo 'no en model'))"
   elif [ -n "$r" ] && [ -d "$r/root/.avid-launcher/vosk-model-fa" ]; then
     ak_system_line "Offline STT" "model present (venv missing?)"
   else

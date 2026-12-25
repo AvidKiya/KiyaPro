@@ -3,6 +3,27 @@
 All notable changes to Avid Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.8] — 2026-12-25
+
+### Fixed
+- **Vosk false "ready":** the voice pack verified only
+  `import vosk` and printed "ready (fa + en models)" even when the
+  English model download had failed (seen on a real device:
+  `model download failed: .../vosk-model-en-us` followed by a
+  green ready). Verification now also requires both model dirs
+  (`conf/mfcc.conf`) and reports engine/fa/en separately.
+- **English model could never land:** after unpacking, a broad
+  `vosk-model-*` glob also matched the already-installed Persian
+  model dir, so `mv` failed. The exact extracted dir of the model
+  being fetched is now moved instead.
+- **Model download fallback routes:** curl (with `--retry`) →
+  retry → wget → http before giving up, each run_bounded-visible.
+- **Security health check explains itself:** the trailing
+  "Security tools present" list runs after every pack and is
+  check-only; it now says so and prints `avid cyber full` when
+  tools are missing instead of looking like a failed install.
+  `avid voice status` likewise shows fa/en model presence.
+
 ## [4.4.7] — 2026-12-25
 
 ### Fixed

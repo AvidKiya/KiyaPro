@@ -219,7 +219,7 @@ class ApiError(Exception):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AvidProvider/4.4.7"
+    server_version = "AvidProvider/4.4.8"
 
     # -- helpers -------------------------------------------------
     def _json(self, code: int, obj: dict) -> None:
