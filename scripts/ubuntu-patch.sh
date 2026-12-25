@@ -88,12 +88,12 @@ if [ -z "$NODE_MAJOR" ] || [ "$NODE_MAJOR" -lt 20 ] 2>/dev/null; then
 else
   ok "Node.js $(node -v) is new enough"
 fi
-have npm && npm install -g npm@latest >/dev/null 2>&1 || true
+have npm && timeout 300 npm install -g npm@latest </dev/null >/dev/null 2>&1 || true
 
 # ── 4 · lolcat (optional, cosmetic) ──────────────────────────
 if ! have lolcat && have gem; then
   step "Installing lolcat (optional colours)"
-  gem install lolcat --no-document >/dev/null 2>&1 || warn "lolcat install failed (optional)"
+  timeout 180 gem install lolcat --no-document </dev/null >/dev/null 2>&1 || warn "lolcat install failed (optional)"
 fi
 
 # ── 5 · fish + Oh My Fish + batman (optional) ────────────────
@@ -101,13 +101,18 @@ if [ "${AK_INSTALL_FISH_OMF:-1}" = "1" ]; then
   step "fish + Oh My Fish + batman theme"
   have fish || apt_try fish
   if have fish; then
-    if ! fish -c 'type -q omf' 2>/dev/null; then
-      curl -fsSL https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish >/dev/null 2>&1 || \
-        warn "Oh My Fish install failed (fish itself is installed)"
+    # Bounded + non-interactive: this cosmetic step must NEVER hang
+    # the whole setup when GitHub/the network stalls. On timeout it
+    # is skipped (warn/true) and the patch continues with the AI tools.
+    if ! fish -c 'type -q omf' </dev/null 2>/dev/null; then
+      curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install \
+        | timeout 90 fish >/dev/null 2>&1 || \
+        warn "Oh My Fish install failed/timed out (fish itself is installed)"
     fi
-    fish -c 'omf install batman' >/dev/null 2>&1 || true
-    fish -c 'omf theme batman' >/dev/null 2>&1 || \
-      fish -c 'omf batman' >/dev/null 2>&1 || warn "batman theme not activated"
+    timeout 90 fish -c 'omf install batman' </dev/null >/dev/null 2>&1 || true
+    timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || \
+      timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1 || warn "batman theme not activated"
+    ok "fish theme step done (optional; failures above are non-fatal)"
   fi
 fi
 

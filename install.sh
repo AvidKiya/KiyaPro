@@ -140,10 +140,12 @@ fi
 # ── 2 · fish theme (Termux side, optional) ───────────────────
 step "[2/7] fish + Oh My Fish + batman (Termux side)"
 if [ "$WITH_FISH" = "1" ] && command -v fish >/dev/null 2>&1 && [ "$DRY_RUN" = "0" ]; then
-  fish -c 'type -q omf; or curl -fsSL https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' \
-    >/dev/null 2>&1 || warn "Oh My Fish install failed (fish itself is fine)"
-  fish -c 'omf install batman' >/dev/null 2>&1 || true
-  fish -c 'omf theme batman' >/dev/null 2>&1 || fish -c 'omf batman' >/dev/null 2>&1 || true
+  # Bounded + non-interactive (see ubuntu-patch.sh): a stalled network
+  # must skip this cosmetic step, never hang the installer.
+  timeout 120 fish -c 'type -q omf; or curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' \
+    </dev/null >/dev/null 2>&1 || warn "Oh My Fish install failed/timed out (fish itself is fine)"
+  timeout 90 fish -c 'omf install batman' </dev/null >/dev/null 2>&1 || true
+  timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1 || true
   ok "fish theme step done (failures are non-fatal)."
 else
   warn "Skipped (minimal / --no-fish / fish unavailable)."
