@@ -19,8 +19,18 @@ ak_prefix_dir() {
 }
 
 ak_ubuntu_rootfs() {
-  printf '%s/var/lib/proot-distro/installed-rootfs/%s' \
-    "$(ak_prefix_dir)" "${AK_UBUNTU_DISTRO:-ubuntu}"
+  # proot-distro >= 5 stores containers at containers/<name>/rootfs
+  # (with a manifest.json beside it); older releases used
+  # installed-rootfs/<name> (the rootfs itself). Resolve whichever
+  # layout is actually present, modern preferred.
+  local base distro modern legacy
+  base="$(ak_prefix_dir)/var/lib/proot-distro"
+  distro="${AK_UBUNTU_DISTRO:-ubuntu}"
+  modern="$base/containers/$distro/rootfs"
+  legacy="$base/installed-rootfs/$distro"
+  if [ -d "$modern" ]; then printf '%s' "$modern"
+  elif [ -d "$legacy" ]; then printf '%s' "$legacy"
+  else printf '%s' "$modern"; fi
 }
 
 ak_ubuntu_installed() {
@@ -194,7 +204,12 @@ ak_ubuntu_install() {
   fi
   ak_step "Installing Ubuntu via proot-distro (first run downloads ~200 MB)…"
   if proot-distro install "${AK_UBUNTU_DISTRO}"; then
-    ak_ok "Ubuntu installed."
+    if ak_ubuntu_installed; then
+      ak_ok "Ubuntu installed."
+    else
+      ak_err "proot-distro reported success, but no rootfs was found under $(ak_prefix_dir)/var/lib/proot-distro/ (containers/ or installed-rootfs/)."
+      return 1
+    fi
   else
     ak_err "Ubuntu installation failed."; return 1
   fi

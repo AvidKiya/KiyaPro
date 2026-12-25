@@ -3,6 +3,32 @@
 All notable changes to Avid Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.2] — 2026-12-25
+
+### Fixed
+- **proot-distro ≥ 5 rootfs layout.** Newer proot-distro (5.x, incl.
+  5.12 from Termux packages) stores containers at
+  `containers/<name>/rootfs` instead of `installed-rootfs/<name>`.
+  Kiya Pro only looked at the legacy path, so right after a successful
+  `proot-distro install` every follow-up step (Ubuntu patch, AI CLIs,
+  capability tools, voice pack) wrongly reported "Ubuntu is not
+  installed yet". `ak_ubuntu_rootfs` (and the web dashboard/provider
+  rootfs finders) now resolve both layouts, modern preferred.
+  `ak_ubuntu_install` also re-verifies detection after install and
+  fails loudly with the searched path instead of a false success.
+- **Release asset automation.** `.github/workflows/release.yml` now
+  also triggers on `v*` tag pushes and creates the Release (with
+  generated notes) when missing, so publishing a release is:
+  bump version → merge → push tag `vX.Y.Z`.
+- README accuracy: real clone URL, test count 67, default
+  `AK_UI_LANG="fa"` (several of these were lost in a parallel-edit
+  race during the 4.4.1 publish and are restored here).
+
+### How to recover a 4.4.1 install that hit this bug
+Ubuntu itself is fine — only the patch/AI/voice steps were skipped.
+Update and re-run setup (Ubuntu is detected, not re-downloaded):
+`avid update` (or re-run the one-command installer), then `avid setup`.
+
 ## [4.4.1] — 2026-12-25
 
 ### Changed

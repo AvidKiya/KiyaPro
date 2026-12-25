@@ -42,9 +42,13 @@ def ubuntu_rootfs() -> Path | None:
     candidates.append(Path.home() / ".termux-prefix")
     candidates.append(Path.home().parent / "usr")  # Termux: $HOME/../usr == $PREFIX
     for base in candidates:
-        rootfs = base / "var/lib/proot-distro/installed-rootfs" / DISTRO
-        if rootfs.is_dir() and ((rootfs / "bin/bash").exists() or (rootfs / "usr").is_dir()):
-            return rootfs
+        # proot-distro >= 5: containers/<name>/rootfs; older: installed-rootfs/<name>
+        for rootfs in (
+            base / "var/lib/proot-distro/containers" / DISTRO / "rootfs",
+            base / "var/lib/proot-distro/installed-rootfs" / DISTRO,
+        ):
+            if rootfs.is_dir() and ((rootfs / "bin/bash").exists() or (rootfs / "usr").is_dir()):
+                return rootfs
     return None
 
 
@@ -149,7 +153,7 @@ load(); setInterval(load,10000);
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AvidDashboard/4.4.1"
+    server_version = "AvidDashboard/4.4.2"
 
     def _send(self, code: int, body: bytes, ctype: str) -> None:
         self.send_response(code)

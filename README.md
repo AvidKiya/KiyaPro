@@ -1,6 +1,6 @@
 # Kiya Pro 🚀
 
-![version](https://img.shields.io/badge/version-4.4.1-7c3aed) ![license](https://img.shields.io/badge/license-MIT-06b6d4) ![platform](https://img.shields.io/badge/Termux%20%7C%20Android-environment) ![shell](https://img.shields.io/badge/bash-5.x-lightgrey) ![tests](https://img.shields.io/badge/tests-64%20passing-brightgreen)
+![version](https://img.shields.io/badge/version-4.4.2-7c3aed) ![license](https://img.shields.io/badge/license-MIT-06b6d4) ![platform](https://img.shields.io/badge/Termux%20%7C%20Android-environment) ![shell](https://img.shields.io/badge/bash-5.x-lightgrey) ![tests](https://img.shields.io/badge/tests-67%20passing-brightgreen)
 
 **فارسی:** لانچر استارتاپ حرفه‌ای برای Termux — موقع باز شدن هر سشن، بین **Termux**، **اوبونتو واقعی (proot-distro)**، نصب‌کننده‌ی اوبونتو و هاب مدیریتی کامل انتخاب می‌کنید. نسخه‌ی بازنویسی‌شده و ماژولار پروژه‌ی [AvidKiya/Termux-Ubuntu-Launcher](https://github.com/AvidKiya/Termux-Ubuntu-Launcher) با رابط کاربری تمیز، منوی جهت‌دار (↑↓)، نصب امن و بدون تخریب، تست خودکار و مستندات دوزبانه.
 
@@ -38,7 +38,7 @@
 
 ```bash
 pkg update -y && pkg install -y git
-git clone <YOUR-REPO-URL> KiyaPro
+git clone https://github.com/AvidKiya/KiyaPro.git KiyaPro
 cd KiyaPro
 bash install.sh
 ```
@@ -111,7 +111,7 @@ curl -fsSL https://raw.githubusercontent.com/AvidKiya/KiyaPro/main/install-remot
 - **وب‌داشبورد محلی فقط‌خواندنی** — فقط Python stdlib (بدون Flask/pip)، روی `127.0.0.1:8765`، بدون اجرای هیچ دستوری از سمت کلاینت
 - **doctor / health-check** سریع — وضعیت همه‌ی ابزارها، فایل‌ها و کانتینر را بدون login اضافی گزارش می‌دهد
 - **نصب امن و idempotent** — `~/.bashrc` هرگز از صفر بازنویسی نمی‌شود؛ فقط یک بلوک مشخص‌شده اضافه/به‌روز می‌شود با بکاپ timestamp‌دار. کانفیگ کاربر پاک نمی‌شود. اجرای دوباره‌ی installer بی‌خطر است
-- **تست و CI** — ۳۵ تست خودکار (نصب mock‌شده‌ی Termux، idempotency، منو، وب‌داشبورد، uninstall) + ShellCheck در GitHub Actions
+- **تست و CI** — ۶۷ تست خودکار (نصب mock‌شده‌ی Termux، idempotency، منو، وب‌داشبورد، uninstall) + ShellCheck در GitHub Actions
 - **دوزبانه** — مستندات کامل فارسی و انگلیسی، منوی قابل‌تنظیم `AK_UI_LANG=en|fa`
 
 ### چه چیزی نسبت به نسخه‌ی اصلی درست شد؟ / Fixed vs. the original
@@ -170,7 +170,7 @@ avid help            # راهنمای کامل
 فایل `~/.termux-avid-kiya/config` — نمونه‌ی کامل با توضیح در [`config.example`](config.example). مهم‌ترین‌ها:
 
 ```bash
-AK_UI_LANG="en"              # en | fa
+AK_UI_LANG="fa"              # fa (default) | en
 AK_UBUNTU_DISTRO="ubuntu"
 AK_MENU_TIMEOUT="0"          # شمارش معکوس استارت (0 = صبر)
 AK_DEFAULT_ACTION="termux"   # termux | ubuntu | plain
@@ -202,7 +202,7 @@ bash update.sh               # git pull + نصب مجدد امن (کانفیگ �
 ## 🧪 توسعه / Development
 
 ```bash
-bash tests/run_tests.sh      # ۶۴ تست: سینتکس، ShellCheck (اگر باشد)، نصب mock، منو، وب، uninstall
+bash tests/run_tests.sh      # ۶۷ تست: سینتکس، ShellCheck (اگر باشد)، نصب mock، منو، وب، uninstall
 ```
 
 ساختار پروژه و تصمیم‌های معماری: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·

@@ -26,13 +26,17 @@ sources `launcher.sh` more than once — check for duplicate blocks and re-run
 
 ## Ubuntu says "not installed" but I installed it
 
-The check looks for `$PREFIX/var/lib/proot-distro/installed-rootfs/ubuntu`.
-Diagnostics:
+The check looks for the rootfs in both proot-distro layouts:
+`$PREFIX/var/lib/proot-distro/containers/ubuntu/rootfs` (proot-distro ≥ 5)
+or `$PREFIX/var/lib/proot-distro/installed-rootfs/ubuntu` (older).
+On Kiya Pro < 4.4.2 with proot-distro ≥ 5 the new layout was missed —
+update (`avid update`) and re-run `avid setup`; Ubuntu is detected,
+not re-downloaded. Diagnostics:
 
 ```bash
 avid ubuntu info
 echo "$PREFIX"
-ls "$PREFIX/var/lib/proot-distro/installed-rootfs/"
+ls "$PREFIX/var/lib/proot-distro/containers/" "$PREFIX/var/lib/proot-distro/installed-rootfs/" 2>/dev/null
 ```
 
 If you installed Ubuntu under a different distro name, set

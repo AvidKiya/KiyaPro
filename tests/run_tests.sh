@@ -283,9 +283,23 @@ OUT="$(printf 'q\n' | timeout 20 "$TEST_HOME/.termux-avid-kiya/bin/avid" mytools
 case "$OUT" in *"MY TOOLS"*) check "avid mytools menu opens" 0 ;; *) check "avid mytools menu opens" 1; printf '%s\n' "$OUT" | head -8 ;; esac
 OUT="$(timeout 5 env AK_API_HOST=0.0.0.0 AK_API_TOKEN= python3 "$PROJECT_DIR/web/provider.py" 2>&1)"; _rc=$?
 case "$OUT" in *AK_API_TOKEN*) [ "$_rc" != "0" ] && check "provider refuses public bind without token" 0 || check "provider refuses public bind without token" 1 ;; *) check "provider refuses public bind without token" 1 ;; esac
-AVID_SRC=/ bash "$PROJECT_DIR/install-remote.sh" >/dev/null 2>&1
-[ "$?" != "0" ]; check "install-remote refuses unsafe AVID_SRC=/" "$?"
+AVID_SRC=/ bash "$PROJECT_DIR/install-remote.sh" >/dev/null 2>&1; _rc=$?
+case "$_rc" in 0) check "install-remote refuses unsafe AVID_SRC=/" 1 ;; *) check "install-remote refuses unsafe AVID_SRC=/" 0 ;; esac
 
+
+printf '\n== proot-distro rootfs layouts ==\n'
+# proot-distro >= 5: containers/<name>/rootfs (preferred);
+# older releases: installed-rootfs/<name>. Both must resolve.
+PD5="$TMP_ROOT/pd5"
+mkdir -p "$PD5/var/lib/proot-distro/containers/ubuntu/rootfs/usr" \
+         "$PD5/var/lib/proot-distro/installed-rootfs/ubuntu/usr"
+PD_OUT="$(AK_PREFIX="$PD5" AK_DIR="$TEST_HOME/.termux-avid-kiya" bash -c '. "$AK_DIR/lib/ubuntu.sh"; ak_ubuntu_rootfs' 2>/dev/null)"
+case "$PD_OUT" in *"/containers/ubuntu/rootfs") check "proot-distro v5 layout preferred (containers/<name>/rootfs)" 0 ;; *) check "proot-distro v5 layout preferred (containers/<name>/rootfs)" 1; printf '  got: %s\n' "$PD_OUT" ;; esac
+rm -rf "$PD5/var/lib/proot-distro/containers"
+PD_OUT="$(AK_PREFIX="$PD5" AK_DIR="$TEST_HOME/.termux-avid-kiya" bash -c '. "$AK_DIR/lib/ubuntu.sh"; ak_ubuntu_rootfs' 2>/dev/null)"
+case "$PD_OUT" in *"/installed-rootfs/ubuntu") check "legacy rootfs layout fallback (installed-rootfs/<name>)" 0 ;; *) check "legacy rootfs layout fallback (installed-rootfs/<name>)" 1; printf '  got: %s\n' "$PD_OUT" ;; esac
+[ "$(AK_PREFIX="$PD5" AK_DIR="$TEST_HOME/.termux-avid-kiya" bash -c '. "$AK_DIR/lib/ubuntu.sh"; ak_ubuntu_installed && echo yes' 2>/dev/null)" = "yes" ]
+check "ak_ubuntu_installed true on legacy layout" "$?"
 
 printf '\n== Web dashboard ==\n'
 if command -v python3 >/dev/null 2>&1; then
