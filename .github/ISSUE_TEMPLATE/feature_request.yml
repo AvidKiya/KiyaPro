@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a capability, menu item or AI provider
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should the launcher/agent be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example (what would you say/type?)
+      placeholder: e.g. «دانلود ویدیو از یوتیوب و تبدیل به mp3»
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Launcher menus / UI
+        - Ubuntu / AI CLIs
+        - Phone or voice agent
+        - Toolkit (dev / pentest)
+        - Installer / setup
+        - Docs

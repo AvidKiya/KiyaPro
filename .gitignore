@@ -1,0 +1,22 @@
+# runtime state / backups created on the target device
+.termux-avid-kiya/
+backups/
+logs/
+*.pre-avid-*
+*.avid-backup.*
+.countdown-key
+.update-check-stamp
+
+# python
+__pycache__/
+*.pyc
+
+# editor noise
+*.swp
+*~
+.DS_Store
+
+# secrets — never commit
+ai.env
+config
+.avid-src/

@@ -1,0 +1,891 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  Kiya Pro · `avid` command
+#
+#  Usage:
+#    avid                interactive hub (default)
+#    avid menu|ubuntu|termux|ai|dev|cyber|health|web|logs
+#    avid ubuntu shell|install|patch|reinstall|info
+#    avid ai mimo|claude|gemini|aider|all
+#    avid cyber <essential|recon|web|hash|ctf|forensics|reverse|full|health>
+#    avid backup|config|update|version|help
+#
+#  Non-interactive one-shots (scriptable):
+#    avid health · avid ubuntu info · avid version
+# ─────────────────────────────────────────────────────────────
+set -u
+
+# ── Locate app dir (installed dir wins, repo checkout also works) ──
+ak_resolve_self() {
+  local src="${BASH_SOURCE[0]}"
+  local resolved="$src"
+  if command -v readlink >/dev/null 2>&1; then
+    resolved="$(readlink -f "$src" 2>/dev/null || printf '%s' "$src")"
+  fi
+  printf '%s' "$resolved"
+}
+AK_SELF="$(ak_resolve_self)"
+if [ -n "${AK_DIR:-}" ]; then
+  : # explicit override
+elif [ -f "$HOME/.termux-avid-kiya/lib/ui.sh" ]; then
+  AK_DIR="$HOME/.termux-avid-kiya"
+else
+  AK_DIR="$(dirname "$(dirname "$AK_SELF")")"
+fi
+export AK_DIR AK_APP_DIR="$AK_DIR"
+
+for _lib in utils config audit ui system ubuntu logos phone voice ai_catalog capabilities shizuku mytools doctor; do
+  # shellcheck disable=SC1090
+  [ -f "$AK_DIR/lib/$_lib.sh" ] && . "$AK_DIR/lib/$_lib.sh"
+done
+unset _lib
+mkdir -p "$AK_LOG_DIR" 2>/dev/null || true
+
+# ── Helpers ──────────────────────────────────────────────────
+ak_status_short() {
+  local u="–" m="–" r
+  ak_ubuntu_installed && u="✓"
+  r="$(ak_ubuntu_rootfs)"
+  { [ -x "$r/root/.mimocode/bin/mimo" ] || [ -x "$r/usr/local/bin/mimo" ]; } && m="✓"
+  printf 'Termux %s · Ubuntu %s · MiMo %s\n' \
+    "$(ak_has pkg && echo ✓ || echo –)" "$u" "$m"
+}
+
+# Input validators for the manual helpers (command-injection safe)
+ak_valid_target() {
+  local v="${1:-}" re='^[A-Za-z0-9._:-]+$'
+  [[ $v =~ $re ]]
+}
+ak_valid_url() {
+  local v="${1:-}" re='^[A-Za-z0-9._~:/?#@!+,;=%&]+$'
+  [[ $v =~ $re ]] || return 1
+  case "$v" in *://*|*.*) return 0 ;; *) return 1 ;; esac
+}
+
+ak_confirm_authorized() {
+  if [ "${AK_AUTHORIZED:-0}" = "1" ]; then return 0; fi
+  [ -t 0 ] || { ak_err "Cyber tools need a TTY or AK_AUTHORIZED=1."; return 1; }
+  printf '\n%sOnly for systems you own / CTF / lab / authorised targets.%s\n' "$AK_C_YELLOW" "$AK_C_RESET"
+  printf 'Type AUTHORIZED to continue: '
+  local x=""; read -r x || return 1
+  [ "$x" = "AUTHORIZED" ]
+}
+
+ak_run_pack() { # pack-name [needs-auth]
+  local pack="$1"
+  ak_ubuntu_installed || { ak_err "Ubuntu is not installed yet."; return 1; }
+  ak_ubuntu_run_script "ubuntu-packs.sh" "$pack"
+}
+
+ak_ai_label() {
+  case "$1" in
+    mimo) printf 'MiMo Code' ;; opencode) printf 'OpenCode' ;;
+    claude) printf 'Claude Code' ;; codex) printf 'Codex (OpenAI GPT)' ;;
+    gemini) printf 'Gemini CLI' ;; aider) printf 'Aider' ;;
+    qwen) printf 'Qwen Code' ;; copilot) printf 'GitHub Copilot CLI' ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+ak_ai_run() {
+  local tool="$1"
+  ak_ubuntu_installed || { ak_err "Ubuntu is not installed yet."; return 1; }
+  case "$tool" in
+    mimo)     ak_ubuntu_exec 'export PATH=/root/.mimocode/bin:/root/.opencode/bin:/usr/local/bin:$PATH; exec mimo' ;;
+    opencode) ak_ubuntu_exec 'export PATH=/root/.opencode/bin:/usr/local/bin:$PATH; exec opencode' ;;
+    claude)   ak_ubuntu_exec 'exec claude' ;;
+    codex)    ak_ubuntu_exec 'exec codex' ;;
+    gemini)   ak_ubuntu_exec 'exec gemini' ;;
+    aider)    ak_ubuntu_exec 'export PATH=$HOME/.local/bin:$PATH; exec aider' ;;
+    qwen)     ak_ubuntu_exec 'exec qwen' ;;
+    copilot)  ak_ubuntu_exec 'exec copilot' ;;
+    *) ak_err "Unknown AI tool: $tool"; return 2 ;;
+  esac
+}
+
+ak_ai_status() {
+  if ! ak_ubuntu_installed; then
+    ak_warn "Ubuntu is not installed yet — AI tools live inside Ubuntu."
+    return 1
+  fi
+  local tool
+  for tool in mimo opencode claude codex gemini aider qwen copilot; do
+    if ak_ai_present_in_ubuntu "$tool"; then
+      ak_ok "$(ak_ai_label "$tool") ($tool) $(ak_ai_cost_label "$tool") — installed"
+    else
+      ak_warn "$(ak_ai_label "$tool") ($tool) $(ak_ai_cost_label "$tool") — not installed (avid ai $tool)"
+    fi
+  done
+  return 0
+}
+
+ak_install_ai_one() { # mimo|opencode|claude|codex|gemini|aider|qwen|copilot|all
+  local tool="$1"
+  ak_ubuntu_installed || { ak_err "Ubuntu is not installed yet."; return 1; }
+  (
+    export AK_INSTALL_MIMO=0 AK_INSTALL_OPENCODE=0 AK_INSTALL_CLAUDE=0 AK_INSTALL_CODEX=0 \
+            AK_INSTALL_GEMINI=0 AK_INSTALL_AIDER=0 AK_INSTALL_QWEN=0 AK_INSTALL_COPILOT=0
+    case "$tool" in
+      mimo)     export AK_INSTALL_MIMO=1 ;;
+      opencode) export AK_INSTALL_OPENCODE=1 ;;
+      claude)   export AK_INSTALL_CLAUDE=1 ;;
+      codex)    export AK_INSTALL_CODEX=1 ;;
+      gemini)   export AK_INSTALL_GEMINI=1 ;;
+      aider)    export AK_INSTALL_AIDER=1 ;;
+      qwen)     export AK_INSTALL_QWEN=1 ;;
+      copilot)  export AK_INSTALL_COPILOT=1 ;;
+      all)      export AK_INSTALL_MIMO=1 AK_INSTALL_OPENCODE=1 AK_INSTALL_CLAUDE=1 \
+                      AK_INSTALL_CODEX=1 AK_INSTALL_GEMINI=1 AK_INSTALL_AIDER=1 \
+                      AK_INSTALL_QWEN=1 AK_INSTALL_COPILOT=1 ;;
+    esac
+    ak_ubuntu_run_script "ubuntu-patch.sh"
+  )
+}
+
+ak_backup_now() {
+  local dest="$AK_DIR/backups" stamp name
+  mkdir -p "$dest"
+  stamp="$(ak_stamp)"; name="avid-backup-$stamp"
+  ak_step "Creating backup in $dest/$name …"
+  if ak_has tar; then
+    tar -czf "$dest/$name.tar.gz" -C "$HOME" \
+      ".termux-avid-kiya/config" ".bashrc" 2>/dev/null || \
+    tar -czf "$dest/$name.tar.gz" -C "$AK_DIR" config 2>/dev/null || true
+  fi
+  cp -R "$AK_DIR/config" "$dest/$name.config" 2>/dev/null || true
+  ak_ok "Backup saved: $dest/$name.*"
+}
+
+
+# avid agent [tool] "any task" — run a task in the Ubuntu workspace.
+# The brain installs missing tools itself (see lib/capabilities.sh).
+ak_agent_cmd() {
+  local tool="opencode" task=""
+  case "${1:-}" in
+    mimo|opencode|claude|codex|gemini|aider|qwen|copilot) tool="$1"; shift ;;
+  esac
+  task="$*"
+  [ -n "$task" ] || { ak_err 'Usage: avid agent [tool] "any task" — e.g. avid agent "download this video as mp3: <url>"'; return 2; }
+  ak_ubuntu_workspace_task "$tool" "$task"
+}
+
+# avid setup [free|all|none] [novoice] — FULL one-command setup:
+# Ubuntu + patch + AI CLIs + capability tools + voice pack + automation.
+ak_full_setup() {
+  local mode="free" voice=1 a=""
+  for a in "$@"; do
+    case "$a" in
+      free|all|none) mode="$a" ;;
+      novoice|--no-voice) voice=0 ;;
+    esac
+  done
+  ak_banner "FULL SETUP" "one command: Ubuntu + AI + voice + tools (AI mode: $mode)"
+  ak_step "[1/4] Ubuntu container"
+  if ! ak_ubuntu_installed; then
+    ak_ubuntu_install || { ak_err "Ubuntu install failed — check the network, then re-run: avid setup"; return 1; }
+  else
+    ak_ok "Ubuntu already installed."
+  fi
+  ak_step "[2/4] Ubuntu patch + AI CLIs (mode: $mode)"
+  (
+    export AK_INSTALL_MIMO=0 AK_INSTALL_OPENCODE=0 AK_INSTALL_CLAUDE=0 AK_INSTALL_CODEX=0 \
+            AK_INSTALL_GEMINI=0 AK_INSTALL_AIDER=0 AK_INSTALL_QWEN=0 AK_INSTALL_COPILOT=0
+    case "$mode" in
+      free) export AK_INSTALL_OPENCODE=1 AK_INSTALL_COPILOT=1 AK_INSTALL_AIDER=1 AK_INSTALL_GEMINI=1 AK_INSTALL_QWEN=1 ;;
+      all)  export AK_INSTALL_MIMO=1 AK_INSTALL_OPENCODE=1 AK_INSTALL_CLAUDE=1 AK_INSTALL_CODEX=1 AK_INSTALL_GEMINI=1 AK_INSTALL_AIDER=1 AK_INSTALL_QWEN=1 AK_INSTALL_COPILOT=1 ;;
+      none) : ;;
+    esac
+    ak_ubuntu_run_script "ubuntu-patch.sh"
+  ) || ak_warn "Ubuntu patch had errors — repair anytime with: avid ai <tool>"
+  ak_step "[3/4] Capability tools (ffmpeg, yt-dlp, pandoc, tesseract…)"
+  ak_run_pack capabilities || ak_warn "Capability tools partially failed — the agent installs missing tools on demand anyway."
+  if [ "$voice" = "1" ]; then
+    ak_step "[4/4] Voice pack (offline Persian/English speech)"
+    ak_run_pack voice || ak_warn "Voice pack failed — re-run later: avid voice install"
+  else
+    ak_step "[4/4] Voice pack skipped (novoice)"
+  fi
+  ak_automation_install || true
+  if declare -F ak_audit_log >/dev/null 2>&1; then ak_audit_log "setup" "ok" "mode=$mode voice=$voice"; fi
+  printf '\n'
+  ak_banner "SETUP DONE" "ready to use"
+  ak_ai_status || true
+  printf '\n%sFree routes are badged in every AI picker — details: avid ai free%s\n' "$AK_C_DIM" "$AK_C_RESET"
+  printf 'Next:  avid             hub menu\n       avid voice agent  talk to it\n       avid agent "any task"   Ubuntu agent (installs missing tools)\n\n'
+  return 0
+}
+
+
+# ── Kiya assistant (v4.2): say «Kiya» or type — controls everything ──
+# ak_kiya_task TOOL TEXT [voice|confirm]
+# Returns: 0 handled · 2 open full menu · 3 exit to plain Termux
+ak_kiya_task() {
+  local tool="${1:-opencode}" task="${2:-}" mode="${3:-confirm}"
+  task="$(ak_trim "$task")"
+  [ -n "$task" ] || return 0
+  local low="" len=0 rc=0
+  low="$(printf '%s' "$task" | tr '[:upper:]' '[:lower:]')"
+  len="${#task}"
+  if [ "$len" -le 60 ]; then
+    case "$low" in
+      exit|quit|back|termux|q) return 3 ;;
+      menu|home|m) return 2 ;;
+    esac
+    case "$task" in
+      منو|منوی\ اصلی|خانه) return 2 ;;
+      خروج|برگرد|خداحافظ|ترمکس) return 3 ;;
+    esac
+    case "$task" in
+      اوبونتو|ubuntu) ak_menu_ubuntu; return 0 ;;
+      *اوبونتو\ را\ باز*|*باز\ کن\ اوبونتو*) ak_menu_ubuntu; return 0 ;;
+      ابزارهای\ ترمکس|ابزارها|تست\ نفوذ) ak_menu_toolkit; return 0 ;;
+      ایجنت\ گوشی|گوشی) ak_menu_phone; return 0 ;;
+      ابزارهای\ من|ابزار\ من) ak_menu_mytools; return 0 ;;
+      هوش\ مصنوعی) ak_menu_ai; return 0 ;;
+      سلامت|عیب‌یابی) ak_doctor; ak_pause; return 0 ;;
+      نصب\ کامل|راه‌اندازی\ کامل) ak_full_setup free; ak_pause; return 0 ;;
+    esac
+    case "$low" in
+      open\ ubuntu|run\ ubuntu) ak_menu_ubuntu; return 0 ;;
+      toolkit) ak_menu_toolkit; return 0 ;;
+      mytools) ak_menu_mytools; return 0 ;;
+      phone) ak_menu_phone; return 0 ;;
+      doctor|health) ak_doctor; ak_pause; return 0 ;;
+      setup) ak_full_setup free; ak_pause; return 0 ;;
+    esac
+  fi
+  ak_kiya_task_core "$tool" "$task" "$mode"
+}
+
+# Kiya assistant home: the first screen of Kiya Pro (startup + `avid`).
+# Say the wake word («Kiya») then speak OR type any task — phone actions,
+# Ubuntu tasks and navigation all route through ak_kiya_task.
+# Keys: Enter/T = type a task · M = full menu · Q = exit to plain Termux
+# Returns: 0 = exit to Termux · 2 = open the full menu
+ak_kiya_home() {
+  local tool="${1:-opencode}"
+  ak_banner "KIYA PRO" "🎙️ بگو «Kiya» بعد کارت را بگو یا تایپ کن · همه‌چیز با صدا و تایپ"
+  if [ ! -t 0 ]; then
+    # Pipe/script mode: one task per line (also handy for tests/automation).
+    local line="" rc=0
+    while IFS= read -r line; do
+      rc=0; ak_kiya_task "$tool" "$line" confirm || rc=$?
+      case "$rc" in 2) return 2 ;; 3) return 0 ;; esac
+    done
+    return 0
+  fi
+  local scan_mode="" key="" txt="" task="" rc=0
+  scan_mode="$(ak_kiya_scan_mode 2>/dev/null)"
+  if [ -n "$scan_mode" ]; then
+    ak_system_line "Assistant" "🎙️ فعال — بگو: ${AK_VOICE_WAKEWORD:-Kiya}"
+  else
+    ak_system_line "Assistant" "⌨️ فعال (صدا: avid voice install)"
+  fi
+  while true; do
+    printf '\n%s🎙️ Kiya گوش می‌دهد…  Enter=تایپ دستور · M=منوی کامل · Q=خروج به ترمکس%s\n' "$AK_C_DIM" "$AK_C_RESET"
+    key=""
+    if [ -n "$scan_mode" ]; then
+      IFS= read -rsn1 -t 1 key || key=""
+      if [ -z "$key" ]; then
+        txt="$(ak_voice_listen "${AK_VOICE_LANG:-fa}" 3 "$scan_mode" 2>/dev/null)" || txt=""
+        [ -n "$txt" ] || continue
+        if task="$(ak_kiya_wake_extract "$txt")"; then
+          task="$(ak_trim "$task")"
+          if [ -z "$task" ]; then
+            ak_voice_speak "بله، گوش می‌دهم"
+            task="$(ak_voice_listen "${AK_VOICE_LANG:-fa}" 2>/dev/null)" || continue
+            task="$(ak_trim "$task")"
+          fi
+          [ -n "$task" ] || continue
+          printf '📝 %s\n' "$task"
+          rc=0; ak_kiya_task "$tool" "$task" voice || rc=$?
+          case "$rc" in 2) return 2 ;; 3) return 0 ;; esac
+        fi
+        continue
+      fi
+    else
+      IFS= read -rsn1 key || return 0
+    fi
+    case "$key" in
+      q|Q) return 0 ;;
+      m|M) return 2 ;;
+      t|T|$'\n'|$'\r') ;;
+      *) return 2 ;;
+    esac
+    printf '\n✍️ Kiya — دستور را تایپ کنید: '
+    IFS= read -r task || return 0
+    rc=0; ak_kiya_task "$tool" "$task" confirm || rc=$?
+    case "$rc" in 2) return 2 ;; 3) return 0 ;; esac
+  done
+}
+
+# ── Interactive menus ────────────────────────────────────────
+ak_menu_main() {
+  # Kiya Pro (v4.2.1): the CLASSIC menu first — with Kiya ACTIVE INSIDE
+  # it: say «Kiya» (or press t and type) while any menu waits.
+  if [ "${AK_KIYA_ASSISTANT_HOME:-1}" = "1" ]; then
+    AK_KIYA_TASK_HANDLER=ak_kiya_task; AK_KIYA_TASK_TOOL=opencode; AK_SELECT_KIYA=1
+    export AK_KIYA_TASK_HANDLER AK_KIYA_TASK_TOOL AK_SELECT_KIYA
+  fi
+  while true; do
+    clear 2>/dev/null || true
+    ak_banner "KIYA PRO" "Termux · Ubuntu · AI · Dev · Security Lab"
+    printf '  %s%s%s\n\n' "$AK_C_DIM" "$(ak_status_short)" "$AK_C_RESET"
+    ak_select "" \
+      "🐧  Termux environment" \
+      "☣️  Ubuntu environment" \
+      "🤖  AI CLI tools (8 CLIs)" \
+      "🛠️  Toolkit — programming + pentest (manual / AI / agent)" \
+      "📱  Phone agent & voice control" \
+      "🌐  Web dashboard (local, read-only)" \
+      "🔌  AI API provider (CLI → /v1 API)" \
+      "🩺  Health check / doctor" \
+      "⚙️  Settings & backups" \
+      "🚀  Full setup — everything in one command" \
+      "🧰  ابزار های من — My Tools (dev · security · android · utils)" \
+      "🎙️  Talk to Kiya — say Kiya / type anything" \
+      "🚪  Exit" || return 0
+    case "$AK_SELECTED_INDEX" in
+      0) ak_menu_termux ;;
+      1) ak_menu_ubuntu ;;
+      2) ak_menu_ai ;;
+      3) ak_menu_toolkit ;;
+      4) ak_menu_phone ;;
+      5) ak_run_web ;;
+      6) ak_run_api ;;
+      7) ak_doctor; ak_pause ;;
+      8) ak_menu_settings ;;
+      9) ak_full_setup free; ak_pause ;;
+      10) ak_menu_mytools ;;
+      11)
+        _hrc=0; ak_kiya_home opencode || _hrc=$?
+        [ "$_hrc" = "0" ] && return 0
+        ;;
+      12) return 0 ;;
+    esac
+  done
+}
+
+ak_menu_termux() {
+  while true; do
+    clear 2>/dev/null || true; ak_banner "TERMUX" "Package & shell management"
+    ak_select "" \
+      "Update / upgrade Termux" \
+      "Repair fish + Oh My Fish + batman" \
+      "Install essential dev packages" \
+      "Setup storage permission" \
+      "← Back" || return 0
+    case "$AK_SELECTED_INDEX" in
+      0) pkg update -y && pkg upgrade -y; ak_pause ;;
+      1)
+        pkg install -y fish curl >/dev/null 2>&1 || true
+        fish -c 'type -q omf; or curl -fsSL https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' || true
+        fish -c 'omf install batman; omf theme batman' >/dev/null 2>&1 || true
+        ak_ok "fish/OMF repair attempted."; ak_pause ;;
+      2)
+        pkg install -y python git ruby curl wget openssh tmux jq ripgrep fd bat eza htop tree unzip zip nodejs
+        ak_pause ;;
+      3) termux-setup-storage || true; ak_pause ;;
+      4) return 0 ;;
+    esac
+  done
+}
+
+ak_menu_ubuntu() {
+  while true; do
+    clear 2>/dev/null || true; ak_banner "UBUNTU" "proot-distro container"
+    ak_ubuntu_info; printf '\n'
+    ak_select "" \
+      "Run Ubuntu shell" \
+      "Install Ubuntu" \
+      "Patch / repair (base + PATH + extras)" \
+      "Reinstall from zero" \
+      "Remove Ubuntu" \
+      "← Back" || return 0
+    case "$AK_SELECTED_INDEX" in
+      0) ak_ubuntu_shell ;;
+      1) ak_ubuntu_install && ak_ubuntu_patch; ak_pause ;;
+      2) ak_ubuntu_patch; ak_pause ;;
+      3) ak_ubuntu_reinstall; ak_pause ;;
+      4) ak_ubuntu_remove; ak_pause ;;
+      5) return 0 ;;
+    esac
+  done
+}
+
+AK_AI_TOOL=""
+ak_pick_ai_tool() { # TITLE -> sets AK_AI_TOOL, returns 1 on cancel/back
+  local title="$1"
+  local -a tools=(mimo opencode claude codex gemini aider qwen copilot)
+  local -a labels=() tool
+  for tool in "${tools[@]}"; do
+    if ak_ai_present_in_ubuntu "$tool" 2>/dev/null; then
+      labels+=("$(ak_ai_label "$tool") $(ak_ai_cost_label "$tool") — ✓ installed")
+    else
+      labels+=("$(ak_ai_label "$tool") $(ak_ai_cost_label "$tool") — – not installed")
+    fi
+  done
+  ak_select "$title" "${labels[@]}" "← Back" || return 1
+  [ "$AK_SELECTED_INDEX" -ge "${#tools[@]}" ] && return 1
+  AK_AI_TOOL="${tools[$AK_SELECTED_INDEX]}"
+  return 0
+}
+
+ak_menu_ai_tool() { # TOOL — install/run submenu for one AI CLI
+  local tool="$1" label; label="$(ak_ai_label "$tool")"
+  while true; do
+    clear 2>/dev/null || true; ak_banner "AI · $label" "Inside Ubuntu"
+    if ak_ai_present_in_ubuntu "$tool"; then
+      ak_system_line "Status" "installed ✓"
+    else
+      ak_system_line "Status" "not installed"
+    fi
+    ak_system_line "Cost" "$(ak_ai_cost_label "$tool")"
+    ak_system_line "Free route" "$(ak_ai_free_note "$tool")"
+    printf '\n'
+    ak_select "" \
+      "Install / repair $label" \
+      "Run $label" \
+      "← Back" || return 0
+    case "$AK_SELECTED_INDEX" in
+      0) ak_install_ai_one "$tool"; ak_pause ;;
+      1) ak_ai_run "$tool" ;;
+      2) return 0 ;;
+    esac
+  done
+}
+
+ak_menu_ai() {
+  local -a tools=(mimo opencode claude codex gemini aider qwen copilot)
+  while true; do
+    clear 2>/dev/null || true; ak_banner "AI CLI TOOLS" "Inside Ubuntu · ✓ installed · – missing"
+    local -a labels=()
+    local tool
+    for tool in "${tools[@]}"; do
+      if ak_ai_present_in_ubuntu "$tool"; then
+        labels+=("$(ak_ai_label "$tool") $(ak_ai_cost_label "$tool") — ✓ installed")
+      else
+        labels+=("$(ak_ai_label "$tool") $(ak_ai_cost_label "$tool") — – not installed")
+      fi
+    done
+    labels+=("🆓 Free models guide (avid ai free)" "Install ALL recommended AI tools" "← Back")
+    ak_select "" "${labels[@]}" || return 0
+    if [ "$AK_SELECTED_INDEX" -lt "${#tools[@]}" ]; then
+      ak_menu_ai_tool "${tools[$AK_SELECTED_INDEX]}"
+    elif [ "$AK_SELECTED_INDEX" -eq "${#tools[@]}" ]; then
+      ak_ai_show_free_catalog; ak_pause
+    elif [ "$AK_SELECTED_INDEX" -eq $(( ${#tools[@]} + 1 )) ]; then
+      ak_install_ai_one all; ak_pause
+    else
+      return 0
+    fi
+  done
+}
+
+ak_menu_helpers() {
+  while true; do
+    clear 2>/dev/null || true; ak_banner "MANUAL HELPERS" "Authorised targets only"
+    ak_select "" \
+      "Port scan (nmap -sV)" \
+      "DNS lookup (dig)" \
+      "HTTP headers (curl -I)" \
+      "Web fingerprint (whatweb)" \
+      "SSL certificate info" \
+      "← Back" || return 0
+    local t="" host=""
+    case "$AK_SELECTED_INDEX" in
+      0)
+        ak_confirm_authorized || { ak_warn "Cancelled."; ak_pause; continue; }
+        printf 'Target/IP/domain: '; read -r t
+        ak_valid_target "$t" || { ak_err "Invalid target."; ak_pause; continue; }
+        ak_ubuntu_exec "nmap -sV --reason '$t'" ;;
+      1)
+        printf 'Domain: '; read -r t
+        ak_valid_target "$t" || { ak_err "Invalid domain."; ak_pause; continue; }
+        ak_ubuntu_exec "dig '$t' any +short" ;;
+      2)
+        printf 'URL: '; read -r t
+        ak_valid_url "$t" || { ak_err "Invalid URL."; ak_pause; continue; }
+        ak_ubuntu_exec "curl -I -L '$t'" ;;
+      3)
+        ak_confirm_authorized || { ak_warn "Cancelled."; ak_pause; continue; }
+        printf 'URL/domain: '; read -r t
+        ak_valid_url "$t" || { ak_err "Invalid URL."; ak_pause; continue; }
+        ak_ubuntu_exec "whatweb '$t'" ;;
+      4)
+        printf 'Host (optionally host:port): '; read -r t
+        ak_valid_target "$t" || { ak_err "Invalid host."; ak_pause; continue; }
+        host="${t%%:*}"
+        ak_ubuntu_exec "printf '' | openssl s_client -connect '$t' -servername '$host' 2>/dev/null | openssl x509 -noout -subject -issuer -dates 2>/dev/null" ;;
+      5) return 0 ;;
+    esac
+    ak_pause
+  done
+}
+
+ak_menu_ai_assist() {
+  ak_pick_ai_tool "AI-assisted mode — pick a CLI" || return 0
+  local task=""
+  printf '\nDescribe the programming / pentest task (one line):\n> '
+  read -r task || return 0
+  [ -n "$task" ] || return 0
+  ak_warn "Headless mode inside Ubuntu. Only for your own systems / authorised labs."
+  ak_ai_run_prompt "$AK_AI_TOOL" chat "$task"
+  ak_pause
+}
+
+ak_menu_agent() {
+  ak_confirm_authorized || { ak_warn "Cancelled (authorisation not given)."; return 0; }
+  printf '\n%sAgent mode:%s runs your chosen CLI autonomously in /root/agent-workspace.\n' "$AK_C_YELLOW" "$AK_C_RESET"
+  printf 'It can create/edit files there. Only run it in your own lab/workspace.\n'
+  ak_yes "Start agent mode?" || return 0
+  ak_pick_ai_tool "Agent mode — pick a CLI" || return 0
+  local task=""
+  printf '\nAgent task (one line):\n> '
+  read -r task || return 0
+  [ -n "$task" ] || return 0
+  ak_ai_run_prompt "$AK_AI_TOOL" agent "$task"
+  ak_pause
+}
+
+ak_menu_toolkit() {
+  while true; do
+    clear 2>/dev/null || true; ak_banner "TOOLKIT" "Programming + Pentest · manual / AI / agent"
+    ak_select "" \
+      "🧑‍💻 Manual programming tools (Dev pack)" \
+      "🛡️ Manual pentest packs (authorised)" \
+      "🔎 Manual run helpers (scan / DNS / HTTP / SSL)" \
+      "🤖 AI-assisted programming & pentest" \
+      "🕹️ Agent mode (autonomous workspace)" \
+      "📱 Phone agent (control this phone)" \
+      "← Back" || return 0
+    case "$AK_SELECTED_INDEX" in
+      0) ak_run_pack dev; ak_pause ;;
+      1) ak_menu_cyber ;;
+      2) ak_menu_helpers ;;
+      3) ak_menu_ai_assist ;;
+      4) ak_menu_agent ;;
+      5) ak_menu_phone ;;
+      6) return 0 ;;
+    esac
+  done
+}
+
+ak_menu_phone() {
+  while true; do
+    clear 2>/dev/null || true; ak_banner "PHONE AGENT" "Control this phone · Termux:API · 🎙️ voice"
+    ak_phone_status
+    printf '\n'
+    ak_select "" \
+      "🎙️ Voice agent (talk to it)" \
+      "🤖 AI phone agent (type task)" \
+      "📊 Refresh status" \
+      "💬 Toast message" \
+      "🔔 Notification" \
+      "🌐 Open URL" \
+      "📋 Clipboard (set / get)" \
+      "📷 Camera photo" \
+      "📍 Location (once)" \
+      "🔒 Wake lock (on/off)" \
+      "🔊 Volume / brightness" \
+      "🖥️ GUI agent (see screen + tap)" \
+      "📸 Screenshot (Shizuku)" \
+      "← Back" || return 0
+    local sel="$AK_SELECTED_INDEX" msg="" arg="" title="" text=""
+    case "$sel" in
+      0) ak_pick_ai_tool "Voice agent brain — pick an AI CLI" && ak_voice_agent_loop "$AK_AI_TOOL" ;;
+      1) ak_pick_ai_tool "Phone agent brain — pick an AI CLI" && ak_phone_agent "$AK_AI_TOOL" ;;
+      2) : ;;
+      3) printf 'Message: '; read -r msg; [ -n "$msg" ] && ak_phone_toast "$msg" ;;
+      4) printf 'Title: '; read -r title; printf 'Text: '; read -r text; ak_phone_notify "${title:-Avid Agent}" "$text" ;;
+      5) printf 'URL: '; read -r arg; ak_phone_open_url "$arg" ;;
+      6)
+        if ak_select "Clipboard" "Set clipboard text" "Get clipboard text" "← Back"; then
+          case "$AK_SELECTED_INDEX" in
+            0) printf 'Text to copy: '; read -r msg; ak_phone_clipboard_set "$msg" ;;
+            1) ak_phone_clipboard_get ;;
+          esac
+        fi ;;
+      7)
+        if ak_select "Camera" "Back camera" "Front camera" "← Back"; then
+          case "$AK_SELECTED_INDEX" in
+            0) ak_phone_camera back ;;
+            1) ak_phone_camera front ;;
+          esac
+        fi ;;
+      8) ak_phone_location gps ;;
+      9)
+        if ak_select "Wake lock" "Turn ON" "Turn OFF" "← Back"; then
+          case "$AK_SELECTED_INDEX" in
+            0) ak_phone_wakelock on ;;
+            1) ak_phone_wakelock off ;;
+          esac
+        fi ;;
+      10)
+        if ak_select "Volume / brightness" "Volume up" "Volume down" "Brightness (0-255)…" "← Back"; then
+          case "$AK_SELECTED_INDEX" in
+            0) ak_phone_volume up ;;
+            1) ak_phone_volume down ;;
+            2) printf 'Brightness 0-255: '; read -r arg; ak_phone_brightness "$arg" ;;
+          esac
+        fi ;;
+      11) ak_pick_ai_tool "GUI agent brain — pick an AI CLI" && ak_phone_gui_once "$AK_AI_TOOL" ;;
+      12) ak_phone_screenshot ;;
+      13) return 0 ;;
+    esac
+    [ "$sel" = "2" ] || ak_pause
+  done
+}
+
+ak_menu_cyber() {
+  while true; do
+    clear 2>/dev/null || true; ak_banner "SECURITY LAB" "Authorised testing only"
+    ak_select "" \
+      "Essential pack" \
+      "Recon & network mapping" \
+      "Web testing" \
+      "Password / hash auditing" \
+      "CTF + pwn" \
+      "Forensics + steganography" \
+      "Reverse engineering" \
+      "FULL pack (all of the above)" \
+      "Tools health check" \
+      "← Back" || return 0
+    local pack=""
+    case "$AK_SELECTED_INDEX" in
+      0) pack="essential" ;; 1) pack="recon" ;; 2) pack="web" ;; 3) pack="hash" ;;
+      4) pack=ctf ;; 5) pack=forensics ;; 6) pack=reverse ;; 7) pack=full ;;
+      8) ak_run_pack health; ak_pause; continue ;;
+      9) return 0 ;;
+    esac
+    if ak_confirm_authorized; then
+      ak_run_pack "$pack"
+    else
+      ak_warn "Cancelled (authorisation not given)."
+    fi
+    ak_pause
+  done
+}
+
+ak_menu_settings() {
+  while true; do
+    clear 2>/dev/null || true; ak_banner "SETTINGS" "Config · backups · logs"
+    ak_select "" \
+      "Edit config ($AK_CONFIG)" \
+      "Create backup now" \
+      "View logs" \
+      "About / version" \
+      "← Back" || return 0
+    case "$AK_SELECTED_INDEX" in
+      0)
+        [ -f "$AK_CONFIG" ] || cp "$AK_DIR/config.example" "$AK_CONFIG" 2>/dev/null || touch "$AK_CONFIG"
+        "${EDITOR:-nano}" "$AK_CONFIG"; ak_pause ;;
+      1) ak_backup_now; ak_pause ;;
+      2) ak_view_logs; ak_pause ;;
+      3) ak_about; ak_pause ;;
+      4) return 0 ;;
+    esac
+  done
+}
+
+ak_view_logs() {
+  printf '\n%sLogs in %s%s\n' "$AK_C_BOLD" "$AK_LOG_DIR" "$AK_C_RESET"
+  ls -lh "$AK_LOG_DIR" 2>/dev/null || ak_warn "No logs yet."
+  local f=""
+  printf 'Log file name (Enter = avid.log): '; read -r f || return 0
+  [ -z "$f" ] && f="avid.log"
+  "${PAGER:-less}" "$AK_LOG_DIR/$f" 2>/dev/null || cat "$AK_LOG_DIR/$f" 2>/dev/null || true
+}
+
+ak_about() {
+  ak_banner "ABOUT" "Kiya Pro"
+  printf '  Version : %s\n  App dir : %s\n  Config  : %s\n  Docs    : %s/docs/\n\n' \
+    "$AK_VERSION" "$AK_DIR" "$AK_CONFIG" "$AK_DIR"
+}
+
+ak_run_api() {
+  local app="$AK_DIR/web/provider.py"
+  if [ ! -f "$app" ]; then
+    ak_err "Provider server missing: $app — re-run install.sh"; ak_pause; return 1
+  fi
+  ak_has python3 || { ak_err "python3 is required for the provider server."; ak_pause; return 1; }
+  ak_info "AI Provider (OpenAI-compatible): http://${AK_API_HOST}:${AK_API_PORT}/v1  (Ctrl+C to stop)"
+  AK_DIR="$AK_DIR" AK_API_HOST="$AK_API_HOST" AK_API_PORT="$AK_API_PORT" \
+    AK_API_TOKEN="${AK_API_TOKEN:-}" AK_API_TIMEOUT="${AK_API_TIMEOUT:-300}" \
+    AK_UBUNTU_DISTRO="$AK_UBUNTU_DISTRO" AK_PREFIX="${AK_PREFIX:-${PREFIX:-}}" python3 "$app"
+}
+
+ak_run_web() {
+  local app="$AK_DIR/web/app.py"
+  if [ ! -f "$app" ]; then
+    ak_err "Web dashboard missing: $app — re-run install.sh"; ak_pause; return 1
+  fi
+  ak_has python3 || { ak_err "python3 is required for the web dashboard."; ak_pause; return 1; }
+  ak_info "Dashboard: http://${AK_WEB_HOST}:${AK_WEB_PORT}  (Ctrl+C to stop)"
+  AK_DIR="$AK_DIR" AK_WEB_HOST="$AK_WEB_HOST" AK_WEB_PORT="$AK_WEB_PORT" \
+    python3 "$app"
+}
+
+ak_usage() {
+  cat <<EOF
+Kiya Pro v${AK_VERSION}
+
+Usage: avid [command]
+
+  menu            Interactive hub (default)
+  ubuntu          Ubuntu menu
+    shell|install|patch|reinstall|info|remove
+  termux          Termux tools menu
+  ai [tool]       AI CLI menu/status (mimo|opencode|claude|codex|gemini|aider|qwen|copilot|all)
+  dev             Install developer pack inside Ubuntu
+  cyber [pack]    Security lab (needs AUTHORIZED confirmation)
+  health          Run doctor / health check
+  web             Local read-only web dashboard
+  logos           Show Android/Termux + Ubuntu logos
+  splash [termux|ubuntu]  Show a logo+specs splash screen
+  api             AI provider server (CLI→API) on AK_API_PORT (8766)
+  phone           Phone agent/control (status|agent|gui|screenshot|toast|notify|camera|location|torch)
+  audit [tail|clear]  Agent audit log (every action recorded)
+  shizuku         Shizuku/rish bridge (status|setup|run|shot|gui|ocr)
+  automation      Boot/widget hooks (install|status)
+  remote          Remote access status (Tailscale)
+  setup [free|all|none]  Full auto-setup in ONE command (Ubuntu+AI+voice+tools)
+  agent [tool] "task"    Run ANY task in Ubuntu (installs missing tools itself)
+  assistant            Kiya assistant home: say "Kiya" then speak/type anything
+  voice           Voice agent (status|listen|say|agent [tool]|install)
+  toolkit         Programming + pentest toolkit (manual / AI / agent)
+  mytools         ابزار های من — categorized Termux tools: tap = install & run
+  backup          Backup config + bashrc
+  config          Edit config file
+  logs            View logs
+  update          Update launcher from git
+  checkupdate     Check the repo for a newer Kiya Pro release (asks first)
+  version         Print version
+  help            This text
+EOF
+}
+
+# ── Dispatch ─────────────────────────────────────────────────
+cmd="${1:-menu}"
+case "$cmd" in
+  menu|"")        ak_menu_main ;;
+  ubuntu)
+    case "${2:-menu}" in
+      menu)    ak_menu_ubuntu ;;
+      shell)   ak_ubuntu_shell ;;
+      install) ak_ubuntu_install ;;
+      patch)   ak_ubuntu_patch ;;
+      reinstall) ak_ubuntu_reinstall ;;
+      remove)  ak_ubuntu_remove ;;
+      info)    ak_ubuntu_info ;;
+      *) ak_err "Unknown ubuntu subcommand: ${2:-}"; exit 2 ;;
+    esac ;;
+  termux) ak_menu_termux ;;
+  ai)
+    case "${2:-menu}" in
+      menu)   ak_menu_ai ;;
+      status) ak_ai_status ;;
+      free)     ak_ai_show_free_catalog ;;
+      mimo|opencode|claude|codex|gemini|aider|qwen|copilot|all) ak_install_ai_one "$2" ;;
+      run-*)  ak_ai_run "${2#run-}" ;;
+      *) ak_err "Unknown ai subcommand: ${2:-} (try: avid ai status)"; exit 2 ;;
+    esac ;;
+  dev)  ak_run_pack dev ;;
+  cyber|security)
+    if [ -n "${2:-}" ]; then
+      case "$2" in
+        health) ak_run_pack health ;;
+        *) ak_confirm_authorized && ak_run_pack "$2" || exit 1 ;;
+      esac
+    else
+      ak_menu_cyber
+    fi ;;
+  health|doctor) ak_doctor ;;
+  api)           ak_run_api ;;
+  toolkit)       ak_menu_toolkit ;;
+  mytools)       ak_menu_mytools ;;
+  voice)
+    case "${2:-status}" in
+      status)  ak_voice_status ;;
+      listen)  ak_voice_listen "${AK_VOICE_LANG:-fa}"; printf '\n' ;;
+      say)     ak_voice_speak "${3:-}" ;;
+      agent)   ak_voice_agent_loop "${3:-opencode}" ;;
+      install) ak_run_pack voice ;;
+      loop|wake) ak_voice_wake_loop "${3:-opencode}" ;;
+      *) ak_err "Unknown voice subcommand: ${2:-}"; exit 2 ;;
+    esac ;;
+  phone)
+    case "${2:-menu}" in
+      menu)    ak_menu_phone ;;
+      status)  ak_phone_status ;;
+      agent)   ak_phone_agent "${3:-opencode}" ;;
+      toast)   ak_phone_toast "${3:-}" ;;
+      notify)  ak_phone_notify "${3:-Avid Agent}" "${4:-}" ;;
+      camera)  ak_phone_camera "${3:-back}" ;;
+      location) ak_phone_location "${3:-gps}" ;;
+      gui)         ak_phone_gui_once "${3:-opencode}" ;;
+      screenshot)  ak_phone_screenshot "${3:-}" ;;
+      torch)       ak_phone_torch "${3:-on}" ;;
+      task|once)   ak_phone_agent_once "${4:-opencode}" "${3:-}" confirm ;;
+      *) ak_err "Unknown phone subcommand: ${2:-}"; exit 2 ;;
+    esac ;;
+  audit)
+    case "${2:-tail}" in
+      tail|"") ak_audit_tail "${3:-30}" ;;
+      clear)   ak_audit_clear ;;
+      *) ak_err "Unknown audit subcommand: ${2:-}"; exit 2 ;;
+    esac ;;
+  shizuku)
+    case "${2:-status}" in
+      status) ak_shizuku_status ;;
+      setup)  ak_shizuku_setup ;;
+      run)    ak_shizuku_exec "${3:-}" ;;
+      shot|screenshot) ak_phone_screenshot "${3:-}" ;;
+      gui)    ak_phone_gui_once "${3:-opencode}" ;;
+      ocr)    ak_phone_ocr_text "${3:-}" ;;
+      *) ak_err "Unknown shizuku subcommand: ${2:-}"; exit 2 ;;
+    esac ;;
+  automation)
+    case "${2:-status}" in
+      install) ak_automation_install ;;
+      status)  ak_automation_status ;;
+      *) ak_err "Unknown automation subcommand: ${2:-}"; exit 2 ;;
+    esac ;;
+  remote)        ak_remote_status ;;
+  setup)         ak_full_setup "${2:-free}" "${3:-}" ;;
+  agent)         shift; ak_agent_cmd "$@" ;;
+  assistant)     ak_kiya_home "${2:-opencode}" ;;
+  web)           ak_run_web ;;
+  backup)        ak_backup_now ;;
+  config)
+    [ -f "$AK_CONFIG" ] || cp "$AK_DIR/config.example" "$AK_CONFIG" 2>/dev/null || touch "$AK_CONFIG"
+    exec "${EDITOR:-nano}" "$AK_CONFIG" ;;
+  logs)  ak_view_logs ;;
+  update)
+    AK_UPDATE_REMOTE_VERSION="$(ak_remote_version || true)"
+    export AK_UPDATE_REMOTE_VERSION
+    ak_update_apply || exit 1 ;;
+  checkupdate)
+    if _rv="$(ak_remote_version)"; then
+      if ak_version_newer "${AK_VERSION:-0.0.0}" "$_rv"; then
+        ak_update_startup_check 1 0
+      else
+        ak_info "✓ جدیدترین نسخه نصب است (v${AK_VERSION:-?})"
+      fi
+    else
+      ak_warn "چک آپدیت ناموفق بود — اتصال اینترنت یا آدرس ریپو (AK_REPO_URL) را بررسی کنید"
+    fi ;;
+  logos) ak_logos_dual ;;
+  splash)
+    case "${2:-termux}" in
+      ubuntu) ak_show_ubuntu_splash ;;
+      termux|"") ak_show_termux_splash ;;
+      *) ak_err "Usage: avid splash [termux|ubuntu]"; exit 2 ;;
+    esac ;;
+  about|version|-v|--version)
+    [ "$cmd" = "version" ] || [ "$cmd" = "-v" ] || [ "$cmd" = "--version" ] \
+      && { printf 'avid %s\n' "$AK_VERSION"; exit 0; }
+    ak_about ;;
+  help|-h|--help) ak_usage ;;
+  *) ak_err "Unknown command: $cmd (try: avid help)"; exit 2 ;;
+esac
