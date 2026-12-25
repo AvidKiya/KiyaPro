@@ -42,6 +42,19 @@ ls "$PREFIX/var/lib/proot-distro/containers/" "$PREFIX/var/lib/proot-distro/inst
 If you installed Ubuntu under a different distro name, set
 `AK_UBUNTU_DISTRO="<name>"` in the config.
 
+## Setup looks stuck at "fish + Oh My Fish + batman theme"
+
+That step is cosmetic (shell theme) and downloads from GitHub with all
+output silenced, so on a slow/stalled network it can look frozen.
+Since 4.4.3 it is bounded by timeouts and skipped automatically.
+On 4.4.2 or older: wait 2–3 minutes, then press Ctrl+C once or twice —
+nothing is damaged (every step is idempotent). Then update and resume:
+
+```bash
+avid update    # or re-run the one-command installer
+avid setup     # finished steps are skipped; AI/voice steps complete
+```
+
 ## `mimo: command not found` inside Ubuntu
 
 ```bash

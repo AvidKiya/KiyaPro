@@ -3,6 +3,25 @@
 All notable changes to Avid Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.3] — 2026-12-25
+
+### Fixed
+- **Setup could hang forever at the fish/OMF theme step.** The Oh My
+  Fish installer, `omf install batman`, the npm self-update and the
+  lolcat gem install all ran over the network with no timeout and
+  with stdout sent to `/dev/null`, so a single stalled connection to
+  GitHub made the whole Ubuntu patch look frozen on a blank screen
+  (reported on a real device right after the 4.4.2 fix). All of
+  these optional/cosmetic steps are now bounded (`timeout` 30–300s,
+  curl `--connect-timeout 10 --max-time 30`, stdin from `/dev/null`)
+  and skipped with a warning on timeout — the patch always continues
+  to the AI tools. A visible "fish theme step done" line replaces
+  the silent blank. Regression-checked by a static test guard.
+- If you Ctrl+C'd out of a hung 4.4.2 setup: nothing is damaged.
+  Update (`avid update` or the one-command installer) and re-run
+  `avid setup` — finished steps are detected and skipped, the rest
+  (patch remainder, AI CLIs, voice pack) completes.
+
 ## [4.4.2] — 2026-12-25
 
 ### Fixed
@@ -20,7 +39,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   also triggers on `v*` tag pushes and creates the Release (with
   generated notes) when missing, so publishing a release is:
   bump version → merge → push tag `vX.Y.Z`.
-- README accuracy: real clone URL, test count 67, default
+- README accuracy: real clone URL, test count 68, default
   `AK_UI_LANG="fa"` (several of these were lost in a parallel-edit
   race during the 4.4.1 publish and are restored here).
 

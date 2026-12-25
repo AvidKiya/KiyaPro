@@ -379,8 +379,8 @@ ak_menu_termux() {
       0) pkg update -y && pkg upgrade -y; ak_pause ;;
       1)
         pkg install -y fish curl >/dev/null 2>&1 || true
-        fish -c 'type -q omf; or curl -fsSL https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' || true
-        fish -c 'omf install batman; omf theme batman' >/dev/null 2>&1 || true
+        timeout 120 fish -c 'type -q omf; or curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' </dev/null || true
+        timeout 90 fish -c 'omf install batman; omf theme batman' </dev/null >/dev/null 2>&1 || true
         ak_ok "fish/OMF repair attempted."; ak_pause ;;
       2)
         pkg install -y python git ruby curl wget openssh tmux jq ripgrep fd bat eza htop tree unzip zip nodejs
