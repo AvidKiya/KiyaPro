@@ -150,8 +150,11 @@ if [ "${AK_INSTALL_FISH_OMF:-1}" = "1" ]; then
         warn "Oh My Fish install failed/timed out (fish itself is installed)"
     fi
     run_bounded 90 "batman theme" fish -c 'omf install batman' </dev/null || true
-    timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || \
-      timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1 || warn "batman theme not activated"
+    if timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1; then
+      ok "batman theme active ✓"
+    else
+      warn "batman theme not activated — retry anytime inside Ubuntu: fish -c 'omf theme batman'"
+    fi
     ok "fish theme step done (optional; failures above are non-fatal)"
   fi
 fi
