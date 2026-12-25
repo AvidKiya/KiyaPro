@@ -25,9 +25,50 @@ apt_try() {
   apt-get update >/dev/null 2>&1 || true
   apt-get install -y "$@" || warn "package set partially failed: $*"
 }
+
+# run_bounded SECONDS LABEL CMD... — network install with a visible
+# heartbeat instead of silence: updates elapsed time every 10s,
+# kills at SECONDS, shows the log tail on failure/timeout.
+run_bounded() {
+  local secs="$1" label="$2"; shift 2
+  local log pid elapsed rc
+  log="$(mktemp)"
+  "$@" >"$log" 2>&1 &
+  pid=$!
+  elapsed=0
+  printf '  … %s (0s)\r' "$label"
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 2
+    elapsed=$((elapsed + 2))
+    if [ "$elapsed" -ge "$secs" ]; then
+      kill "$pid" 2>/dev/null
+      sleep 2
+      kill -9 "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+      printf '\r\033[K'
+      warn "$label timed out after ${secs}s — skipped (re-run setup to retry)"
+      tail -n 5 "$log" 2>/dev/null | sed 's/^/    /'
+      rm -f "$log"
+      return 124
+    fi
+    if [ $((elapsed % 10)) -eq 0 ]; then
+      printf '  … %s (%ss)\r' "$label" "$elapsed"
+    fi
+  done
+  wait "$pid"; rc=$?
+  printf '\r\033[K'
+  if [ "$rc" = "0" ]; then
+    ok "$label done (${elapsed}s)"
+  else
+    warn "$label failed (rc=$rc, ${elapsed}s) — last output:"
+    tail -n 8 "$log" 2>/dev/null | sed 's/^/    /'
+  fi
+  rm -f "$log"
+  return "$rc"
+}
 pipx_try() {
   have pipx || apt_try pipx
-  timeout 600 pipx install "$1" </dev/null >/dev/null 2>&1 || warn "pipx install $1 failed/timed out"
+  run_bounded 600 "pipx $1" pipx install "$1" </dev/null || warn "pipx install $1 failed/timed out"
 }
 
 pack_essential() {
@@ -69,7 +110,7 @@ pack_dev() {
   step "Developer tools pack"
   apt_try nodejs npm python3 python3-pip python3-venv pipx git gh tmux htop tree jq \
     ripgrep fd-find bat fzf figlet ruby build-essential
-  have npm && timeout 600 npm install -g pnpm yarn typescript ts-node nodemon </dev/null >/dev/null 2>&1 || warn "npm globals partially failed/timed out"
+  have npm && run_bounded 600 "npm globals" npm install -g pnpm yarn typescript ts-node nodemon </dev/null || warn "npm globals partially failed/timed out"
 }
 
 pack_voice() {
@@ -79,13 +120,17 @@ pack_voice() {
     python3 -m venv /opt/voice-venv || warn "venv creation failed"
   fi
   if [ -x /opt/voice-venv/bin/python ]; then
-    timeout 600 /opt/voice-venv/bin/pip install -U pip vosk </dev/null >/dev/null 2>&1 || warn "vosk pip install failed/timed out"
+    run_bounded 600 "Vosk pip" /opt/voice-venv/bin/pip install -U pip vosk </dev/null || warn "vosk pip install failed/timed out"
   fi
   mkdir -p /root/.avid-launcher
   fetch_model() { # URL DESTDIR
     if [ ! -d "$2" ]; then
-      curl -fsSL --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip && unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
-        && mv /root/.avid-launcher/vosk-model-*/ "$2" 2>/dev/null || warn "model download failed: $2"
+      if run_bounded 600 "Vosk model download" curl -fsSL --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip; then
+        unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
+          && mv /root/.avid-launcher/vosk-model-*/ "$2" 2>/dev/null || warn "model unpack failed: $2"
+      else
+        warn "model download failed/timed out: $2"
+      fi
     fi
   }
   fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip" "/root/.avid-launcher/vosk-model-fa"
@@ -109,7 +154,7 @@ pack_capabilities() {
   step "Capability tools (agent downloads these on demand too)"
   apt_try ffmpeg imagemagick pandoc tesseract-ocr jq sqlite3 git curl wget unzip zip
   apt_try tesseract-ocr-fas 2>/dev/null || true
-  timeout 600 python3 -m pip install -U --break-system-packages yt-dlp </dev/null 2>/dev/null || timeout 600 python3 -m pip install -U yt-dlp </dev/null 2>/dev/null || warn "yt-dlp install failed/timed out (agent can retry on demand)"
+  run_bounded 600 "yt-dlp" python3 -m pip install -U --break-system-packages yt-dlp </dev/null || run_bounded 600 "yt-dlp (user)" python3 -m pip install -U yt-dlp </dev/null || warn "yt-dlp install failed/timed out (agent can retry on demand)"
   ok "Capability tools ready"
 }
 

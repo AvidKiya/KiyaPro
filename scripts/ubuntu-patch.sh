@@ -27,6 +27,47 @@ apt_try() { # apt_try pkg...
   apt-get install -y "$@" || warn "some packages failed: $*"
 }
 
+# run_bounded SECONDS LABEL CMD... — network install with a visible
+# heartbeat instead of silence: updates elapsed time every 10s,
+# kills at SECONDS, shows the log tail on failure/timeout.
+run_bounded() {
+  local secs="$1" label="$2"; shift 2
+  local log pid elapsed rc
+  log="$(mktemp)"
+  "$@" >"$log" 2>&1 &
+  pid=$!
+  elapsed=0
+  printf '  … %s (0s)\r' "$label"
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 2
+    elapsed=$((elapsed + 2))
+    if [ "$elapsed" -ge "$secs" ]; then
+      kill "$pid" 2>/dev/null
+      sleep 2
+      kill -9 "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+      printf '\r\033[K'
+      warn "$label timed out after ${secs}s — skipped (re-run setup to retry)"
+      tail -n 5 "$log" 2>/dev/null | sed 's/^/    /'
+      rm -f "$log"
+      return 124
+    fi
+    if [ $((elapsed % 10)) -eq 0 ]; then
+      printf '  … %s (%ss)\r' "$label" "$elapsed"
+    fi
+  done
+  wait "$pid"; rc=$?
+  printf '\r\033[K'
+  if [ "$rc" = "0" ]; then
+    ok "$label done (${elapsed}s)"
+  else
+    warn "$label failed (rc=$rc, ${elapsed}s) — last output:"
+    tail -n 8 "$log" 2>/dev/null | sed 's/^/    /'
+  fi
+  rm -f "$log"
+  return "$rc"
+}
+
 # ── 1 · Base system ──────────────────────────────────────────
 step "Updating package lists"
 apt-get update || err "apt-get update failed — check network/DNS inside Ubuntu"
@@ -88,12 +129,12 @@ if [ -z "$NODE_MAJOR" ] || [ "$NODE_MAJOR" -lt 20 ] 2>/dev/null; then
 else
   ok "Node.js $(node -v) is new enough"
 fi
-have npm && timeout 300 npm install -g npm@latest </dev/null >/dev/null 2>&1 || true
+have npm && run_bounded 300 "npm self-update" npm install -g npm@latest </dev/null || true
 
 # ── 4 · lolcat (optional, cosmetic) ──────────────────────────
 if ! have lolcat && have gem; then
   step "Installing lolcat (optional colours)"
-  timeout 180 gem install lolcat --no-document </dev/null >/dev/null 2>&1 || warn "lolcat install failed (optional)"
+  run_bounded 180 "lolcat" gem install lolcat --no-document </dev/null || warn "lolcat install failed (optional)"
 fi
 
 # ── 5 · fish + Oh My Fish + batman (optional) ────────────────
@@ -105,11 +146,10 @@ if [ "${AK_INSTALL_FISH_OMF:-1}" = "1" ]; then
     # the whole setup when GitHub/the network stalls. On timeout it
     # is skipped (warn/true) and the patch continues with the AI tools.
     if ! fish -c 'type -q omf' </dev/null 2>/dev/null; then
-      curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install \
-        | timeout 90 fish >/dev/null 2>&1 || \
+      run_bounded 90 "Oh My Fish" bash -c 'curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' </dev/null || \
         warn "Oh My Fish install failed/timed out (fish itself is installed)"
     fi
-    timeout 90 fish -c 'omf install batman' </dev/null >/dev/null 2>&1 || true
+    run_bounded 90 "batman theme" fish -c 'omf install batman' </dev/null || true
     timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || \
       timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1 || warn "batman theme not activated"
     ok "fish theme step done (optional; failures above are non-fatal)"
@@ -137,17 +177,17 @@ fix_opencode_path() {
 ai_npm_install() {
   [ "$1" = "1" ] || return 0
   step "$4"
-  timeout 600 npm install -g "$2" </dev/null >/dev/null 2>&1 || err "$4 install failed/timed out (npm: $2)"
+  run_bounded 600 "$4" npm install -g "$2" </dev/null || err "$4 install failed/timed out (npm: $2)"
   have "$3" && ok "$3 → $(command -v "$3")" || warn "$3 not on PATH yet"
 }
 
 if [ "${AK_INSTALL_MIMO:-1}" = "1" ]; then
   step "MiMo Code"
-  curl -fsSL --connect-timeout 10 --max-time 120 https://mimo.xiaomi.com/install | timeout 300 bash >/dev/null 2>&1 || \
+  run_bounded 300 "MiMo installer" bash -c 'curl -fsSL --connect-timeout 10 --max-time 120 https://mimo.xiaomi.com/install | bash' </dev/null || \
     warn "official MiMo installer failed — trying npm fallback"
   fix_mimo_path
   if ! have mimo; then
-    timeout 600 npm install -g @mimo-ai/cli </dev/null >/dev/null 2>&1 || err "MiMo install failed/timed out"
+    run_bounded 600 "MiMo (npm)" npm install -g @mimo-ai/cli </dev/null || err "MiMo install failed/timed out"
     fix_mimo_path
   fi
   have mimo && ok "mimo → $(command -v mimo)" || warn "mimo not on PATH yet"
@@ -155,11 +195,11 @@ fi
 
 if [ "${AK_INSTALL_OPENCODE:-0}" = "1" ]; then
   step "OpenCode"
-  curl -fsSL --connect-timeout 10 --max-time 120 https://opencode.ai/install | timeout 300 bash >/dev/null 2>&1 || \
+  run_bounded 300 "OpenCode installer" bash -c 'curl -fsSL --connect-timeout 10 --max-time 120 https://opencode.ai/install | bash' </dev/null || \
     warn "official OpenCode installer failed — trying npm fallback"
   fix_opencode_path
   if ! have opencode; then
-    timeout 600 npm install -g opencode-ai </dev/null >/dev/null 2>&1 || err "OpenCode install failed/timed out"
+    run_bounded 600 "OpenCode (npm)" npm install -g opencode-ai </dev/null || err "OpenCode install failed/timed out"
     fix_opencode_path
   fi
   have opencode && ok "opencode → $(command -v opencode)" || warn "opencode not on PATH yet"
@@ -196,8 +236,8 @@ ai_npm_install "${AK_INSTALL_COPILOT:-0}" "@github/copilot"           copilot  "
 if [ "${AK_INSTALL_AIDER:-0}" = "1" ]; then
   step "Aider"
   have pipx || apt_try pipx
-  timeout 600 pipx install aider-chat </dev/null >/dev/null 2>&1 || timeout 600 pipx upgrade aider-chat </dev/null >/dev/null 2>&1 || \
-    { timeout 600 pip install --user --break-system-packages aider-chat </dev/null >/dev/null 2>&1 || err "Aider install failed/timed out"; }
+  run_bounded 600 "Aider (pipx)" pipx install aider-chat </dev/null || run_bounded 600 "Aider upgrade (pipx)" pipx upgrade aider-chat </dev/null || \
+    { run_bounded 600 "Aider (pip)" pip install --user --break-system-packages aider-chat </dev/null || err "Aider install failed/timed out"; }
   export PATH="$HOME/.local/bin:$PATH"
   have aider && ok "aider → $(command -v aider)"
 fi

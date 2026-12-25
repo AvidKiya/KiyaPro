@@ -3,6 +3,24 @@
 All notable changes to Avid Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.5] — 2026-12-25
+
+### Fixed
+- **Silent installs looked like hangs.** Even with timeouts, the
+  bounded installs (AI CLIs via npm/pipx/curl, Aider, Vosk, theme)
+  ran with output to `/dev/null`, so a multi-minute download was
+  indistinguishable from a freeze (reported at the Aider step,
+  right after OpenCode succeeded and the npm-based CLIs failed
+  invisibly). All network installs in `ubuntu-patch.sh`,
+  `ubuntu-packs.sh` and the Termux-side fish step now go through
+  `run_bounded`: a live elapsed-time heartbeat (ticking seconds =
+  downloading, not stuck), the same generous timeouts, and — on
+  failure — the last lines of the real error output instead of
+  silence (npm/pipx failures no longer hide their cause).
+  Resuming is unchanged: Ctrl+C is safe, and re-running
+  `avid setup` (or the one-command installer) detects what is
+  already installed and only runs what is missing.
+
 ## [4.4.4] — 2026-12-25
 
 ### Fixed

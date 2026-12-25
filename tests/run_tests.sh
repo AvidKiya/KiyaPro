@@ -268,8 +268,8 @@ INTENT_TASK="$(printf 'دانلود ویدیو از یوتیوب' | python3 "$PR
 case "$INTENT_TASK" in *'"action": "ubuntu_task"'*) check "local intent -> ubuntu_task (download)" 0 ;; *) check "local intent -> ubuntu_task (download)" 1 ;; esac
 [ -f "$PROJECT_DIR/install-remote.sh" ] && bash -n "$PROJECT_DIR/install-remote.sh" 2>/dev/null && grep -q "AvidKiya/KiyaPro" "$PROJECT_DIR/install-remote.sh"
 check "remote one-command installer (syntax+repo)" "$?"
-grep -q "timeout 90 fish" "$PROJECT_DIR/scripts/ubuntu-patch.sh" && grep -q "max-time 30" "$PROJECT_DIR/scripts/ubuntu-patch.sh" && grep -q "timeout 120 fish" "$PROJECT_DIR/install.sh" && grep -q "timeout 120 fish" "$PROJECT_DIR/bin/avid" && grep -q "timeout 600 npm install" "$PROJECT_DIR/scripts/ubuntu-patch.sh" && grep -q "max-time 600" "$PROJECT_DIR/scripts/ubuntu-packs.sh"
-check "OMF/fish installs bounded by timeout (setup cannot hang there)" "$?"
+grep -q "run_bounded() {" "$PROJECT_DIR/scripts/ubuntu-patch.sh" && grep -q "run_bounded 600" "$PROJECT_DIR/scripts/ubuntu-patch.sh" && grep -q "run_bounded() {" "$PROJECT_DIR/scripts/ubuntu-packs.sh" && grep -q "run_bounded 600" "$PROJECT_DIR/scripts/ubuntu-packs.sh" && grep -q "run_bounded() {" "$PROJECT_DIR/install.sh" && grep -q "timeout 120 fish" "$PROJECT_DIR/bin/avid"
+check "network installs use run_bounded heartbeat (no silent hangs)" "$?"
 OUT="$("$TEST_HOME/.termux-avid-kiya/bin/avid" ai free 2>&1)"
 case "$OUT" in *FREE*) check "avid ai free catalog" 0 ;; *) check "avid ai free catalog" 1; printf '%s\n' "$OUT" | head -5 ;; esac
 OUT="$("$TEST_HOME/.termux-avid-kiya/bin/avid" help 2>&1)"

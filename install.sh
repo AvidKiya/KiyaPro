@@ -72,6 +72,47 @@ err()  { printf '\033[31m[x]\033[0m %s\n' "$*" >&2; }
 run() { # run a command unless --dry-run
   if [ "$DRY_RUN" = "1" ]; then printf '  [dry-run] %s\n' "$*"; else "$@"; fi
 }
+
+# run_bounded SECONDS LABEL CMD... — network install with a visible
+# heartbeat instead of silence: updates elapsed time every 10s,
+# kills at SECONDS, shows the log tail on failure/timeout.
+run_bounded() {
+  local secs="$1" label="$2"; shift 2
+  local log pid elapsed rc
+  log="$(mktemp)"
+  "$@" >"$log" 2>&1 &
+  pid=$!
+  elapsed=0
+  printf '  … %s (0s)\r' "$label"
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 2
+    elapsed=$((elapsed + 2))
+    if [ "$elapsed" -ge "$secs" ]; then
+      kill "$pid" 2>/dev/null
+      sleep 2
+      kill -9 "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+      printf '\r\033[K'
+      warn "$label timed out after ${secs}s — skipped (re-run setup to retry)"
+      tail -n 5 "$log" 2>/dev/null | sed 's/^/    /'
+      rm -f "$log"
+      return 124
+    fi
+    if [ $((elapsed % 10)) -eq 0 ]; then
+      printf '  … %s (%ss)\r' "$label" "$elapsed"
+    fi
+  done
+  wait "$pid"; rc=$?
+  printf '\r\033[K'
+  if [ "$rc" = "0" ]; then
+    ok "$label done (${elapsed}s)"
+  else
+    warn "$label failed (rc=$rc, ${elapsed}s) — last output:"
+    tail -n 8 "$log" 2>/dev/null | sed 's/^/    /'
+  fi
+  rm -f "$log"
+  return "$rc"
+}
 copy_path() { # copy_path SRC DST
   if [ "$DRY_RUN" = "1" ]; then
     printf '  [dry-run] cp -R %s → %s\n' "$1" "$2"
@@ -142,9 +183,8 @@ step "[2/7] fish + Oh My Fish + batman (Termux side)"
 if [ "$WITH_FISH" = "1" ] && command -v fish >/dev/null 2>&1 && [ "$DRY_RUN" = "0" ]; then
   # Bounded + non-interactive (see ubuntu-patch.sh): a stalled network
   # must skip this cosmetic step, never hang the installer.
-  timeout 120 fish -c 'type -q omf; or curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' \
-    </dev/null >/dev/null 2>&1 || warn "Oh My Fish install failed/timed out (fish itself is fine)"
-  timeout 90 fish -c 'omf install batman' </dev/null >/dev/null 2>&1 || true
+  run_bounded 120 "Oh My Fish (Termux)" fish -c 'type -q omf; or curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' </dev/null || warn "Oh My Fish install failed/timed out (fish itself is fine)"
+  run_bounded 90 "batman theme (Termux)" fish -c 'omf install batman' </dev/null || true
   timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1 || true
   ok "fish theme step done (failures are non-fatal)."
 else

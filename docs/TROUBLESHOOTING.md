@@ -46,7 +46,7 @@ If you installed Ubuntu under a different distro name, set
 
 That step is cosmetic (shell theme) and downloads from GitHub with all
 output silenced, so on a slow/stalled network it can look frozen.
-Since 4.4.3 it is bounded by timeouts and skipped automatically;
+Since 4.4.3 it is bounded by timeouts and skipped automatically, and since 4.4.5 every such install shows a live elapsed-time heartbeat (ticking seconds = downloading, not stuck; on failure the last log lines are shown instead of silence);
 since 4.4.4 **every** network install in the patch (AI CLIs, pipx/npm
 packs, Vosk voice models) is time-bounded the same way — a stalled
 download warns and setup continues, and the final verification table
