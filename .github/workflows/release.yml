@@ -28,7 +28,7 @@ on:
       tag:
         description: "Release tag to attach KiyaPro.zip to"
         required: true
-        default: "v4.4.10"
+        default: "v4.4.11"
 
 permissions:
   contents: write

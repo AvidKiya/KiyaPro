@@ -115,9 +115,23 @@ run_bounded() {
   rm -f "$log"
   return "$rc"
 }
+_same_path() { # _same_path A B — true if A and B resolve to the same path
+  [ "$1" = "$2" ] && return 0
+  command -v readlink >/dev/null 2>&1 || return 1
+  local _a _d
+  _a="$(readlink -f "$1" 2>/dev/null)" && _d="$(readlink -f "$2" 2>/dev/null)" && [ -n "$_a" ] && [ "$_a" = "$_d" ]
+}
 copy_path() { # copy_path SRC DST
   if [ "$DRY_RUN" = "1" ]; then
     printf '  [dry-run] cp -R %s → %s\n' "$1" "$2"
+  elif _same_path "$1" "$2"; then
+    # update-in-place: SRC == DST (installing from the app dir itself).
+    # rm -rf + cp would delete the source first — and set -e kills the
+    # installer with a half-deleted app dir (real-device casualty:
+    # `kiya update` deleted lib/, then died on cp cannot stat).
+    # The files are already the new copies (ak_update_apply copied the
+    # tarball over AK_DIR before running us), so skipping is correct.
+    printf '  [skip] %s (already in place)\n' "$1"
   else
     mkdir -p "$(dirname "$2")"
     rm -rf "$2" 2>/dev/null || true
@@ -230,7 +244,8 @@ copy_path "$PROJECT_DIR/bin"      "$APP_DIR/bin"
 [ -d "$PROJECT_DIR/web" ] && copy_path "$PROJECT_DIR/web" "$APP_DIR/web"
 [ -d "$PROJECT_DIR/docs" ] && copy_path "$PROJECT_DIR/docs" "$APP_DIR/docs"
 for extra in config.example ai.env.example update.sh uninstall.sh setup.sh install-remote.sh; do
-  [ -f "$PROJECT_DIR/$extra" ] && { run cp "$PROJECT_DIR/$extra" "$APP_DIR/$extra"; }
+  # same-file cp on update-in-place would error out — skip when identical
+  [ -f "$PROJECT_DIR/$extra" ] && ! _same_path "$PROJECT_DIR/$extra" "$APP_DIR/$extra" && { run cp "$PROJECT_DIR/$extra" "$APP_DIR/$extra"; }
 done
 if [ "$DRY_RUN" = "0" ]; then
   chmod +x "$APP_DIR/bin/kiya" "$APP_DIR/scripts/"*.sh "$APP_DIR/"*.sh 2>/dev/null || true
