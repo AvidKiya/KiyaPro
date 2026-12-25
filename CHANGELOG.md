@@ -3,6 +3,22 @@
 All notable changes to Kiya Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.11] — 2026-12-25
+
+### Fixed
+- **`kiya update` could delete its own `lib/` and die mid-install**
+  (reproduced exactly from a real device): the updater copies
+  the new tarball over the app dir and runs install.sh from
+  inside it, so `PROJECT_DIR == APP_DIR`; `copy_path` then ran
+  `rm -rf "$DST"` — deleting the source — and `cp` failed with
+  `cannot stat '.../.termux-kiya/lib'`, leaving a broken install
+  (config/ai.env/scripts/bin/Ubuntu untouched, only `lib/` gone).
+  `copy_path` now detects SRC==DST (string or resolved path) and
+  skips the copy — the files are already the new copies. The
+  per-file copies in step 3 get the same same-file guard.
+  Recovery for an affected install: re-run the one-command
+  installer (fresh clone path) — config is preserved.
+
 ## [4.4.10] — 2026-12-25
 
 ### Fixed

@@ -153,7 +153,7 @@ load(); setInterval(load,10000);
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "KiyaDashboard/4.4.10"
+    server_version = "KiyaDashboard/4.4.11"
 
     def _send(self, code: int, body: bytes, ctype: str) -> None:
         self.send_response(code)
