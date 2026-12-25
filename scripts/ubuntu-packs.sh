@@ -27,7 +27,7 @@ apt_try() {
 }
 pipx_try() {
   have pipx || apt_try pipx
-  pipx install "$1" >/dev/null 2>&1 || warn "pipx install $1 failed"
+  timeout 600 pipx install "$1" </dev/null >/dev/null 2>&1 || warn "pipx install $1 failed/timed out"
 }
 
 pack_essential() {
@@ -69,7 +69,7 @@ pack_dev() {
   step "Developer tools pack"
   apt_try nodejs npm python3 python3-pip python3-venv pipx git gh tmux htop tree jq \
     ripgrep fd-find bat fzf figlet ruby build-essential
-  have npm && npm install -g pnpm yarn typescript ts-node nodemon >/dev/null 2>&1 || warn "npm globals partially failed"
+  have npm && timeout 600 npm install -g pnpm yarn typescript ts-node nodemon </dev/null >/dev/null 2>&1 || warn "npm globals partially failed/timed out"
 }
 
 pack_voice() {
@@ -79,12 +79,12 @@ pack_voice() {
     python3 -m venv /opt/voice-venv || warn "venv creation failed"
   fi
   if [ -x /opt/voice-venv/bin/python ]; then
-    /opt/voice-venv/bin/pip install -U pip vosk >/dev/null 2>&1 || warn "vosk pip install failed"
+    timeout 600 /opt/voice-venv/bin/pip install -U pip vosk </dev/null >/dev/null 2>&1 || warn "vosk pip install failed/timed out"
   fi
   mkdir -p /root/.avid-launcher
   fetch_model() { # URL DESTDIR
     if [ ! -d "$2" ]; then
-      curl -fsSL "$1" -o /tmp/vosk-model.zip && unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
+      curl -fsSL --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip && unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
         && mv /root/.avid-launcher/vosk-model-*/ "$2" 2>/dev/null || warn "model download failed: $2"
     fi
   }
@@ -109,7 +109,7 @@ pack_capabilities() {
   step "Capability tools (agent downloads these on demand too)"
   apt_try ffmpeg imagemagick pandoc tesseract-ocr jq sqlite3 git curl wget unzip zip
   apt_try tesseract-ocr-fas 2>/dev/null || true
-  python3 -m pip install -U --break-system-packages yt-dlp 2>/dev/null || python3 -m pip install -U yt-dlp 2>/dev/null || warn "yt-dlp install failed (agent can retry on demand)"
+  timeout 600 python3 -m pip install -U --break-system-packages yt-dlp </dev/null 2>/dev/null || timeout 600 python3 -m pip install -U yt-dlp </dev/null 2>/dev/null || warn "yt-dlp install failed/timed out (agent can retry on demand)"
   ok "Capability tools ready"
 }
 
