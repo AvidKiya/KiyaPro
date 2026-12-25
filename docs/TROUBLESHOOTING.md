@@ -1,0 +1,153 @@
+# Troubleshooting — Launcher PRO
+
+## The startup menu doesn't appear
+
+1. Make sure you're in **bash**, not fish. Inside fish, `source ~/.bashrc`
+   does nothing useful — run `exec bash -i` instead (the installer explains
+   this too). The provided fish hook hands over to bash automatically.
+2. Check the env guards in a fresh shell:
+   ```bash
+   echo "$AK_NO_LAUNCHER" "$AK_LAUNCHER_SHOWN" "$AK_STARTUP_MENU"
+   ```
+   Unset the first two (`unset AK_NO_LAUNCHER AK_LAUNCHER_SHOWN`) and ensure
+   `AK_STARTUP_MENU="1"` in `~/.termux-avid-kiya/config`.
+3. Confirm the hook exists:
+   ```bash
+   grep -A3 AVID_KIYA_LAUNCHER ~/.bashrc
+   ```
+   If missing, re-run `bash install.sh`.
+4. Non-interactive shells (scripts, `bash -c`) intentionally skip the menu.
+
+## The menu appears twice / loops
+
+`AK_LAUNCHER_SHOWN` prevents this. If you see a loop, your `~/.bashrc` probably
+sources `launcher.sh` more than once — check for duplicate blocks and re-run
+`install.sh` (it de-duplicates) or `uninstall.sh` + `install.sh`.
+
+## Ubuntu says "not installed" but I installed it
+
+The check looks for `$PREFIX/var/lib/proot-distro/installed-rootfs/ubuntu`.
+Diagnostics:
+
+```bash
+avid ubuntu info
+echo "$PREFIX"
+ls "$PREFIX/var/lib/proot-distro/installed-rootfs/"
+```
+
+If you installed Ubuntu under a different distro name, set
+`AK_UBUNTU_DISTRO="<name>"` in the config.
+
+## `mimo: command not found` inside Ubuntu
+
+```bash
+avid ai mimo        # reinstall/repair + PATH fix + symlink
+# inside Ubuntu:
+which mimo; ls -l /root/.mimocode/bin/mimo /usr/local/bin/mimo
+echo "$PATH"
+```
+
+The patcher writes `/etc/profile.d/avid-launcher.sh` and a fish conf so the
+PATH survives new shells — start a fresh Ubuntu session after patching.
+
+## Arrow-key menu glitches in my terminal
+
+Set `AK_ARROW_MENU="0"` in the config to force the numbered menu. Also try
+`TERM=xterm-256color`.
+
+## Banner looks misaligned / colours are wrong
+
+- Use a Unicode-capable terminal font.
+- `AK_GRADIENT="0"` disables the true-colour gradient.
+- `NO_COLOR=1` disables colours entirely (respected everywhere).
+- Very narrow terminals (< ~35 cols) truncate long subtitle text with `…`
+  by design.
+
+## Weather panel is empty
+
+Weather is **off by default** (`AK_SHOW_WEATHER="0"`). Enable it and check
+network access to `wttr.in`; the panel fails silently to a one-line notice
+when offline. Location: `AK_WTTR_LOCATION="36.46,52.86"` or a city name.
+
+## `proot-distro install` fails
+
+- Check free space (`avid health` reports it; Ubuntu needs ~1 GB+ free).
+- Check network/DNS inside Termux (`curl -I https://wttr.in`).
+- Retry with a clean removal: menu → installer → *Reinstall from zero*.
+- Storage permission helps for shared folders: `termux-setup-storage`.
+
+## Web dashboard won't start / port busy
+
+```bash
+avid web            # uses AK_WEB_PORT (default 8765)
+# or change the port in config: AK_WEB_PORT="9000"
+curl http://127.0.0.1:8765/healthz
+```
+
+It binds to `127.0.0.1` by default — opening `http://<phone-ip>:8765` from
+another device will not work unless you deliberately change `AK_WEB_HOST`.
+
+## I want my old `.bashrc` back
+
+Every installer/uninstaller run saves a timestamped copy before touching the
+file:
+
+```bash
+ls -t ~/.bashrc.pre-avid-* | head -1
+cp "$(ls -t ~/.bashrc.pre-avid-* | head -1)" ~/.bashrc
+```
+
+## Exiting Ubuntu/fish closes Termux?
+
+It shouldn't in PRO: sessions are child processes. If an old install is still
+in place, re-run the new `install.sh` (it refreshes the launcher).
+
+## Everything is broken — clean reset
+
+```bash
+bash uninstall.sh --purge --remove-ubuntu   # type REMOVE when asked
+bash install.sh                             # reinstall fresh
+```
+
+Your Termux packages themselves are untouched by uninstall; remove them
+manually only if you really mean it (`pkg uninstall …`).
+
+
+## AI provider (`avid api`) / phone agent
+
+- **`/v1/models` is empty** — no AI CLI is installed in Ubuntu yet, or the
+  rootfs wasn't found. Run `avid ai status`, then `avid ai opencode` (or any
+  tool), and use it once (`avid ai run-opencode`) to finish its login.
+- **Chat returns 401** — `AK_API_TOKEN` is set; send
+  `Authorization: Bearer <token>`. Unset the token only on localhost.
+- **Chat returns 502 with auth errors** — the CLI inside Ubuntu is not
+  logged in. Run it interactively once: `avid ai run-claude`, etc.
+- **`api:<model>` says no key** — put `OPENAI_API_KEY` (and optionally
+  `OPENAI_BASE_URL`) in `~/.termux-avid-kiya/ai.env` via `avid ai providers`.
+- **Provider works on the phone but not from my PC** — it's bound to
+  `127.0.0.1` by default. Set `AK_API_HOST="0.0.0.0"` **and** a strong
+  `AK_API_TOKEN`, same Wi-Fi/LAN only, never expose it to the internet.
+- **Phone actions say "Termux:API missing"** — install the Termux:API app
+  (F-Droid/GitHub build) + `pkg install termux-api`, then restart Termux.
+- **Camera/location refused** — sensitive actions need Android permission
+  for Termux:API and an explicit confirmation in the agent loop
+  (or `AK_PHONE_CONFIRM="1"` in non-interactive mode).
+- **Phone agent returns no JSON** — the chosen CLI replied with prose.
+  Try a stronger model (`avid phone agent claude`) or rephrase the task
+  briefly; the raw reply is shown for debugging.
+
+
+## Voice (`avid voice`)
+
+- **"No microphone recorder available"** — install the Termux:API app
+  (preferred) or `pkg install sox`; grant the microphone permission.
+- **Empty transcript** — speak closer/louder, increase
+  `AK_VOICE_SECONDS`, check `avid voice status`; install the offline pack
+  with `avid voice install` (Vosk small-fa model) if Android STT is absent.
+- **Transcribe fails inside Ubuntu** — engine missing: `avid voice install`
+  creates `/opt/voice-venv` (Vosk) and downloads fa/en models; re-run it.
+- **TTS silent** — `termux-tts-speak` needs the Termux:API app and a TTS
+  engine/voice for `AK_VOICE_TTS_LANG` (fa-IR needs a Persian voice in
+  Android TTS settings); replies are always printed as text fallback.
+- **Roadmap for deeper device access** (Shizuku/ADB/root levels, GUI
+  agent, automation): see `docs/ROADMAP_FA.md`.
