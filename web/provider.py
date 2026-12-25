@@ -81,9 +81,13 @@ def ubuntu_rootfs() -> Path | None:
     candidates.append(Path.home() / ".termux-prefix")
     candidates.append(Path.home().parent / "usr")
     for base in candidates:
-        rootfs = base / "var/lib/proot-distro/installed-rootfs" / DISTRO
-        if rootfs.is_dir() and ((rootfs / "bin/bash").exists() or (rootfs / "usr").is_dir()):
-            return rootfs
+        # proot-distro >= 5: containers/<name>/rootfs; older: installed-rootfs/<name>
+        for rootfs in (
+            base / "var/lib/proot-distro/containers" / DISTRO / "rootfs",
+            base / "var/lib/proot-distro/installed-rootfs" / DISTRO,
+        ):
+            if rootfs.is_dir() and ((rootfs / "bin/bash").exists() or (rootfs / "usr").is_dir()):
+                return rootfs
     return None
 
 
@@ -215,7 +219,7 @@ class ApiError(Exception):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AvidProvider/4.4.1"
+    server_version = "AvidProvider/4.4.2"
 
     # -- helpers -------------------------------------------------
     def _json(self, code: int, obj: dict) -> None:

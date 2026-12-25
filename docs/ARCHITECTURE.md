@@ -32,7 +32,7 @@
 | `lib/phone.sh` | Termux:API phone control (status/toast/notify/camera/location/clipboard/…) and the natural-language phone agent: the Ubuntu AI proposes ONE allowlisted JSON action, Termux shows it, a human confirms, then it executes. Sensitive actions re-confirm; non-interactive runs need `AK_PHONE_CONFIRM=1`. |
 | `lib/logos.sh` | Android/Termux + Ubuntu artwork and panels (per-logo gradients), dual-logo startup screen, and per-environment splash screens (logo + specs). Preview via `avid logos` / `avid splash`. |
 | `lib/system.sh` | Android/Termux info (getprop, `/proc/meminfo`, battery via `termux-battery-status`), optional wttr.in weather. |
-| `lib/ubuntu.sh` | `proot-distro` wrapper. Installed-check is filesystem-based (`$PREFIX/var/lib/proot-distro/installed-rootfs/<distro>`). Helper scripts are **copied into** `/root/.avid-launcher/` before execution. |
+| `lib/ubuntu.sh` | `proot-distro` wrapper. Installed-check is filesystem-based and resolves both proot-distro layouts: ≥5 `containers/<distro>/rootfs`, older `installed-rootfs/<distro>`. Helper scripts are **copied into** `/root/.avid-launcher/` before execution. |
 | `lib/doctor.sh` | Fast health checks (commands, files, Ubuntu/MiMo presence, disk). |
 | `scripts/ubuntu-patch.sh` | Runs **inside** Ubuntu: base tools, PATH fix, Node ≥ 20, fish/OMF, optional AI tools, verification table. Standalone by design (no Termux libs inside the container). |
 | `scripts/ubuntu-packs.sh` | Runs **inside** Ubuntu: dev/security tool packs by name, plus a tools health listing. |

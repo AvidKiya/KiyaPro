@@ -3,10 +3,15 @@ name: Attach release asset
 # Builds KiyaPro.zip from the release tag and attaches it to the
 # GitHub Release (replaces the manual zip-upload step in docs/GITHUB_FA.md).
 #
-# Triggers:
-# - Release published in the GitHub UI -> attaches the zip to that release.
+# Publishing a release:
+#   bump version -> merge to main -> push tag vX.Y.Z
+# This workflow then creates the Release (if missing, with generated
+# notes) and attaches KiyaPro.zip built from that tag.
+#
+# Other triggers:
+# - Release published in the GitHub UI -> attaches the zip to it.
 # - This workflow file changed on main -> re-attaches the zip to the
-#   latest release (handy right after this workflow itself lands).
+#   latest release.
 # - Manual dispatch from the Actions tab with an explicit tag.
 # In every case the zip is built with `git archive <tag>`, so its
 # contents match the tagged release exactly (exec bits preserved).
@@ -15,6 +20,7 @@ on:
   release:
     types: [published]
   push:
+    tags: ["v*"]
     branches: [main]
     paths: [.github/workflows/release.yml]
   workflow_dispatch:
@@ -22,7 +28,7 @@ on:
       tag:
         description: "Release tag to attach KiyaPro.zip to"
         required: true
-        default: "v4.4.1"
+        default: "v4.4.2"
 
 permissions:
   contents: write
@@ -40,12 +46,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          TAG="${INPUT_TAG:-$RELEASE_TAG}"
-          if [ -z "$TAG" ]; then
-            TAG="$(gh release view --json tagName --jq .tagName)"
-          fi
+          if [ -n "$INPUT_TAG" ]; then TAG="$INPUT_TAG"
+          elif [ -n "$RELEASE_TAG" ]; then TAG="$RELEASE_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then TAG="$REF_NAME"
+          else TAG="$(gh release view --json tagName --jq .tagName)"; fi
           echo "Attaching KiyaPro.zip (from $TAG) to release $TAG"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG does not exist yet — creating it with generated notes"
+            gh release create "$TAG" --title "Kiya Pro $TAG" --generate-notes
+          fi
           git archive --format=zip -o KiyaPro.zip "$TAG"
           ls -lh KiyaPro.zip
           gh release upload "$TAG" KiyaPro.zip --clobber

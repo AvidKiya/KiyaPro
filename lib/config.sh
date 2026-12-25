@@ -15,7 +15,7 @@ AK_LOG_DIR="${AK_LOG_DIR:-$AK_DIR/logs}"
 
 # ── Defaults (override in $AK_CONFIG) ────────────────────────
 AK_NAME="${AK_NAME:-Kiya Pro}"
-AK_VERSION="${AK_VERSION:-4.4.1}"
+AK_VERSION="${AK_VERSION:-4.4.2}"
 AK_UI_LANG="${AK_UI_LANG:-fa}"               # en | fa
 AK_UBUNTU_DISTRO="${AK_UBUNTU_DISTRO:-ubuntu}"
 AK_WTTR_LOCATION="${AK_WTTR_LOCATION:-36.46,52.86}"
