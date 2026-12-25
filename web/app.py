@@ -30,7 +30,7 @@ try:
     PORT = int(os.environ.get("AK_WEB_PORT", "8765"))
 except ValueError:
     PORT = 8765
-APP_DIR = Path(os.environ.get("AK_DIR", str(Path.home() / ".termux-avid-kiya")))
+APP_DIR = Path(os.environ.get("AK_DIR", str(Path.home() / ".termux-kiya")))
 DISTRO = os.environ.get("AK_UBUNTU_DISTRO", "ubuntu")
 
 
@@ -80,7 +80,7 @@ def status_data() -> dict:
         "app_dir": str(APP_DIR),
         "checks": {
             "config_exists": (APP_DIR / "config").exists(),
-            "bashrc_launcher_block": "AVID_KIYA_LAUNCHER" in bashrc_text,
+            "bashrc_launcher_block": "KIYA_LAUNCHER" in bashrc_text,
             "api_provider_file": (APP_DIR / "web/provider.py").exists(),
             "ubuntu_installed": rootfs is not None,
             "ubuntu_rootfs": str(rootfs) if rootfs else None,
@@ -153,7 +153,7 @@ load(); setInterval(load,10000);
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AvidDashboard/4.4.8"
+    server_version = "KiyaDashboard/4.4.9"
 
     def _send(self, code: int, body: bytes, ctype: str) -> None:
         self.send_response(code)
@@ -180,7 +180,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"Avid dashboard → http://{HOST}:{PORT}  (Ctrl+C to stop)")
+    print(f"Kiya dashboard → http://{HOST}:{PORT}  (Ctrl+C to stop)")
     if HOST not in ("127.0.0.1", "localhost", "::1"):
         print("⚠ AK_WEB_HOST is not localhost — this dashboard is read-only, "
               "but exposing it on a network is not recommended.")

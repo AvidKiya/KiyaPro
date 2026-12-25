@@ -9,7 +9,7 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ ! -d "$PROJECT_DIR/.git" ]; then
-  printf '[x] This copy is not a git checkout (installed copies live in ~/.termux-avid-kiya).\n' >&2
+  printf '[x] This copy is not a git checkout (installed copies live in ~/.termux-kiya).\n' >&2
   printf '    To update, clone/pull the repository and run ./update.sh from there:\n' >&2
   printf '      git clone <repo-url> && cd <repo> && bash update.sh\n' >&2
   exit 1

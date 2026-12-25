@@ -27,7 +27,7 @@ ak_doc_cmd() { # NAME required|optional
 
 ak_doctor() {
   AK_DOC_OK=0; AK_DOC_WARN=0; AK_DOC_FAIL=0
-  printf '\n%s%s%s\n' "$AK_C_BOLD" "🩺 Health Check — Avid Launcher PRO v${AK_VERSION}" "$AK_C_RESET"
+  printf '\n%s%s%s\n' "$AK_C_BOLD" "🩺 Health Check — Kiya Launcher PRO v${AK_VERSION}" "$AK_C_RESET"
 
   ak_step "Termux commands"
   ak_doc_cmd pkg
@@ -43,7 +43,7 @@ ak_doctor() {
                       || ak_doc_result warn "config" "missing ($AK_CONFIG) — defaults are in use"
   [ -f "$AK_DIR/scripts/launcher.sh" ] && ak_doc_result ok "launcher" "present" \
                                       || ak_doc_result fail "launcher" "missing scripts/launcher.sh"
-  if [ -f "$HOME/.bashrc" ] && grep -q 'AVID_KIYA_LAUNCHER' "$HOME/.bashrc" 2>/dev/null; then
+  if [ -f "$HOME/.bashrc" ] && grep -q 'KIYA_LAUNCHER' "$HOME/.bashrc" 2>/dev/null; then
     ak_doc_result ok "bashrc hook" "launcher block found"
   else
     ak_doc_result warn "bashrc hook" "not found — run install.sh"
@@ -58,7 +58,7 @@ ak_doctor() {
       if ak_ai_present_in_ubuntu "$_t"; then
         ak_doc_result ok "ai:$_t" "installed in Ubuntu"
       else
-        ak_doc_result warn "ai:$_t" "missing — avid ai $_t"
+        ak_doc_result warn "ai:$_t" "missing — kiya ai $_t"
       fi
     done
   else
@@ -74,22 +74,22 @@ ak_doctor() {
   ak_step "Voice"
   ak_doc_cmd termux-microphone-record optional
   ak_doc_cmd termux-tts-speak optional
-  if [ -d "$(ak_ubuntu_rootfs)/root/.avid-launcher/vosk-model-fa" ]; then
+  if [ -d "$(ak_ubuntu_rootfs)/root/.kiya/vosk-model-fa" ] || [ -d "$(ak_ubuntu_rootfs)/root/.avid-launcher/vosk-model-fa" ]; then
     ak_doc_result ok "vosk-fa" "offline Persian model present"
   else
-    ak_doc_result warn "vosk-fa" "not installed — avid voice install"
+    ak_doc_result warn "vosk-fa" "not installed — kiya voice install"
   fi
 
   ak_step "AI API provider"
   if [ -f "$AK_DIR/web/provider.py" ]; then
-    ak_doc_result ok "provider" "CLI-to-API server present (avid api)"
+    ak_doc_result ok "provider" "CLI-to-API server present (kiya api)"
   else
     ak_doc_result warn "provider" "web/provider.py missing — re-run install.sh"
   fi
   if [ -f "$AK_DIR/ai.env" ]; then
     ak_doc_result ok "ai.env" "provider keys file present"
   else
-    ak_doc_result warn "ai.env" "missing — avid ai providers creates it"
+    ak_doc_result warn "ai.env" "missing — kiya ai providers creates it"
   fi
 
   ak_step "Agent safety & Shizuku (v4)"
@@ -107,12 +107,12 @@ ak_doctor() {
   if declare -F ak_rish_path >/dev/null 2>&1 && ak_rish_path >/dev/null 2>&1; then
     ak_doc_result ok "shizuku/rish" "$(ak_rish_path) — GUI agent available"
   else
-    ak_doc_result warn "shizuku/rish" "not found — avid shizuku setup (optional, unlocks GUI agent)"
+    ak_doc_result warn "shizuku/rish" "not found — kiya shizuku setup (optional, unlocks GUI agent)"
   fi
-  if [ -x "$HOME/.termux/boot/avid-boot" ]; then
+  if [ -x "$HOME/.termux/boot/kiya-boot" ]; then
     ak_doc_result ok "automation" "boot hook installed"
   else
-    ak_doc_result warn "automation" "not installed — avid automation install (optional)"
+    ak_doc_result warn "automation" "not installed — kiya automation install (optional)"
   fi
 
   ak_step "Disk"

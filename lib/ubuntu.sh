@@ -5,7 +5,7 @@
 #
 #  Design notes:
 #  • "installed?" is checked on the filesystem — no slow login.
-#  • Helper scripts are COPIED into the rootfs (/root/.avid-launcher/)
+#  • Helper scripts are COPIED into the rootfs (/root/.kiya/)
 #    before execution, so they are always visible inside proot
 #    regardless of bind-mount quirks. (Original project used huge
 #    nested inline strings instead — fragile quoting.)
@@ -54,7 +54,7 @@ ak_ubuntu_size() {
 
 # Copy scripts/*.sh into the container so they can run inside Ubuntu.
 ak_ubuntu_sync_scripts() {
-  local dst; dst="$(ak_ubuntu_rootfs)/root/.avid-launcher"
+  local dst; dst="$(ak_ubuntu_rootfs)/root/.kiya"
   ak_ubuntu_installed || return 1
   mkdir -p "$dst" || return 1
   local f
@@ -91,7 +91,7 @@ ak_ubuntu_run_script() {
         AK_INSTALL_QWEN="${AK_INSTALL_QWEN:-0}" \
         AK_INSTALL_COPILOT="${AK_INSTALL_COPILOT:-0}" \
         AK_INSTALL_FISH_OMF="${AK_INSTALL_FISH_OMF:-1}" \
-        bash "/root/.avid-launcher/$name" "$@"
+        bash "/root/.kiya/$name" "$@"
 }
 
 
@@ -135,7 +135,7 @@ ak_ai_tools_summary() {
 # Ubuntu (written host-side by ak_ai_run_prompt) — no quoting hazards.
 # ak_ai_headless_command TOOL chat|agent [PROMPTFILE]
 ak_ai_headless_command() {
-  local tool="$1" mode="${2:-chat}" pf="${3:-/root/.avid-launcher/prompt.txt}"
+  local tool="$1" mode="${2:-chat}" pf="${3:-/root/.kiya/prompt.txt}"
   local pre='export PATH=/root/.mimocode/bin:/root/.opencode/bin:/usr/local/bin:$PATH; '
   local cmd=""
   case "$mode" in
@@ -167,11 +167,11 @@ ak_ai_headless_command() {
 ak_ai_run_prompt() {
   local tool="$1" mode="$2" task="$3"
   ak_ubuntu_installed || { ak_err "Ubuntu is not installed yet."; return 1; }
-  ak_ai_present_in_ubuntu "$tool" || { ak_err "$tool is not installed in Ubuntu yet — run: avid ai $tool"; return 1; }
+  ak_ai_present_in_ubuntu "$tool" || { ak_err "$tool is not installed in Ubuntu yet — run: kiya ai $tool"; return 1; }
   local r prompt_file framing
   r="$(ak_ubuntu_rootfs)"
-  mkdir -p "$r/root/.avid-launcher" "$r/root/agent-workspace" || return 1
-  prompt_file="$r/root/.avid-launcher/prompt.txt"
+  mkdir -p "$r/root/.kiya" "$r/root/agent-workspace" || return 1
+  prompt_file="$r/root/.kiya/prompt.txt"
   if [ "$mode" = "agent" ]; then
     framing="You are an autonomous agent. Work in /root/agent-workspace on the user's own device/lab. Complete the task end-to-end with your tools. If a needed tool, program or library is MISSING, install it yourself inside this Ubuntu sandbox (apt-get update && apt-get install -y PKG, python3 -m pip install PKG, or npm install -g PKG) and CONTINUE - do not stop just because a tool is missing. Verify the result (run it, or check the output file exists) before finishing. If a step needs a secret or a target outside this task scope, stop and explain instead. Answer briefly in the language of the task, and mention which tools you installed and where the output files are."
   else

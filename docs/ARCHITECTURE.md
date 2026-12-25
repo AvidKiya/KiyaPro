@@ -7,9 +7,9 @@
 │                                   │ startup menu (arrow/numbered)            │
 │                                   ├─▶ fish (child)                           │
 │                                   ├─▶ lib/ubuntu.sh ──▶ proot-distro ────────┼──▶ Ubuntu rootfs
-│                                   └─▶ bin/avid (hub)                         │     /root/.avid-launcher/
+│                                   └─▶ bin/kiya (hub)                         │     /root/.kiya/
 │                                                                              │       ├─ ubuntu-patch.sh
-│  ~/.termux-avid-kiya/                lib/ubuntu.sh copies scripts/*.sh ──────┘       └─ ubuntu-packs.sh
+│  ~/.termux-kiya/                lib/ubuntu.sh copies scripts/*.sh ──────┘       └─ ubuntu-packs.sh
 │    ├─ config                         into the rootfs before running them
 │    ├─ lib/  scripts/  bin/  web/
 │    └─ logs/  backups/
@@ -20,30 +20,30 @@
 
 | File | Role |
 |---|---|
-| `install.sh` | Standalone, flag-driven installer. Backups, idempotent `~/.bashrc` block insert, config preservation, fish hook, `avid` symlink. `--dry-run` supported. |
+| `install.sh` | Standalone, flag-driven installer. Backups, idempotent `~/.bashrc` block insert, config preservation, fish hook, `kiya` symlink. `--dry-run` supported. |
 | `uninstall.sh` | Removes only our marked blocks/symlink. App-dir and Ubuntu removal are explicit opt-ins. |
 | `update.sh` | `git pull --ff-only` + re-run installer (from a checkout). |
 | `scripts/launcher.sh` | Sourced from `~/.bashrc`. Guards: interactive-only, once-per-session, `AK_NO_LAUNCHER`, `AK_STARTUP_MENU`. Renders banner/info, optional countdown, then the menu. Sessions run as **child processes**. |
-| `bin/avid` | Management hub: interactive menus + scriptable one-shots (`avid health`, `avid ubuntu info`, …). |
+| `bin/kiya` | Management hub: interactive menus + scriptable one-shots (`kiya health`, `kiya ubuntu info`, …). |
 | `lib/config.sh` | Defaults → user config → boolean normalisation/validation. Single source of truth for settings. |
 | `lib/ui.sh` | Colours (respects `NO_COLOR`/`TERM=dumb`/non-TTY), responsive centred banner, unicode-aware padding/truncation, spinner, arrow-key selector with numbered fallback. |
 | `lib/utils.sh` | Logging, timestamped backups, boolean helpers, countdown reader. |
 | `lib/voice.sh` + `scripts/stt_transcribe.py` | Voice pipeline: mic capture (Termux:API/sox), Android recognizer when present else offline Vosk/faster-whisper *inside* Ubuntu (prompt/audio via rootfs files), TTS replies via Termux:API. `ak_phone_agent_once()` is shared by typed and voice loops. |
 | `lib/phone.sh` | Termux:API phone control (status/toast/notify/camera/location/clipboard/…) and the natural-language phone agent: the Ubuntu AI proposes ONE allowlisted JSON action, Termux shows it, a human confirms, then it executes. Sensitive actions re-confirm; non-interactive runs need `AK_PHONE_CONFIRM=1`. |
-| `lib/logos.sh` | Android/Termux + Ubuntu artwork and panels (per-logo gradients), dual-logo startup screen, and per-environment splash screens (logo + specs). Preview via `avid logos` / `avid splash`. |
+| `lib/logos.sh` | Android/Termux + Ubuntu artwork and panels (per-logo gradients), dual-logo startup screen, and per-environment splash screens (logo + specs). Preview via `kiya logos` / `kiya splash`. |
 | `lib/system.sh` | Android/Termux info (getprop, `/proc/meminfo`, battery via `termux-battery-status`), optional wttr.in weather. |
-| `lib/ubuntu.sh` | `proot-distro` wrapper. Installed-check is filesystem-based and resolves both proot-distro layouts: ≥5 `containers/<distro>/rootfs`, older `installed-rootfs/<distro>`. Helper scripts are **copied into** `/root/.avid-launcher/` before execution. |
+| `lib/ubuntu.sh` | `proot-distro` wrapper. Installed-check is filesystem-based and resolves both proot-distro layouts: ≥5 `containers/<distro>/rootfs`, older `installed-rootfs/<distro>`. Helper scripts are **copied into** `/root/.kiya/` before execution. |
 | `lib/doctor.sh` | Fast health checks (commands, files, Ubuntu/MiMo presence, disk). |
 | `scripts/ubuntu-patch.sh` | Runs **inside** Ubuntu: base tools, PATH fix, Node ≥ 20, fish/OMF, optional AI tools, verification table. Standalone by design (no Termux libs inside the container). |
 | `scripts/ubuntu-packs.sh` | Runs **inside** Ubuntu: dev/security tool packs by name, plus a tools health listing. |
-| `web/provider.py` | CLI→API provider server (`avid api`, stdlib only): OpenAI-compatible `/v1/models` + `/v1/chat/completions`, routing to headless CLIs inside Ubuntu (prompts via files in the rootfs, never shell-injected) or direct OpenAI-compatible upstreams from `ai.env` (`api:<model>`). Optional bearer token. |
+| `web/provider.py` | CLI→API provider server (`kiya api`, stdlib only): OpenAI-compatible `/v1/models` + `/v1/chat/completions`, routing to headless CLIs inside Ubuntu (prompts via files in the rootfs, never shell-injected) or direct OpenAI-compatible upstreams from `ai.env` (`api:<model>`). Optional bearer token. |
 | `web/app.py` | Read-only dashboard. Python stdlib `http.server` only. No request ever executes a command. |
 | `tests/run_tests.sh` | Throwaway-HOME test suite with mocked `pkg`/`proot-distro`/`getprop`: syntax, ShellCheck (if present), install/idempotency/config-preservation, launcher guards, numbered menu, hub commands, web endpoints, uninstall. |
 
 ## Key design decisions
 
 1. **Never rewrite the user's `~/.bashrc`.** The installer inserts a delimited
-   block (`# >>> AVID_KIYA_LAUNCHER >>>` … `# <<< … <<<`), refreshing it in
+   block (`# >>> KIYA_LAUNCHER >>>` … `# <<< … <<<`), refreshing it in
    place on re-install, always after a timestamped backup. Uninstall removes
    exactly that block.
 2. **Sessions are children, not `exec`.** Exiting fish/Ubuntu returns to the

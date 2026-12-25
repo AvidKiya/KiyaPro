@@ -104,14 +104,14 @@ ak_capability_ensure_for_task() { # TASK
 ak_ubuntu_workspace_task() {
   local tool="${1:-opencode}" task="${2:-}"
   [ -n "$task" ] || { ak_err "Usage: ak_ubuntu_workspace_task TOOL TASK"; return 2; }
-  ak_ubuntu_installed || { ak_err "Ubuntu is not installed yet — run: avid setup"; return 1; }
+  ak_ubuntu_installed || { ak_err "Ubuntu is not installed yet — run: kiya setup"; return 1; }
   if ! ak_ai_present_in_ubuntu "$tool" 2>/dev/null; then
     local t picked=""
     for t in opencode mimo copilot gemini qwen codex aider claude; do
       if ak_ai_present_in_ubuntu "$t" 2>/dev/null; then picked="$t"; break; fi
     done
     if [ -z "$picked" ]; then
-      ak_err "No AI CLI installed in Ubuntu yet — run: avid setup  (or: avid ai opencode)"
+      ak_err "No AI CLI installed in Ubuntu yet — run: kiya setup  (or: kiya ai opencode)"
       return 1
     fi
     ak_info "Brain '$tool' not installed — using installed brain: $picked"

@@ -20,7 +20,7 @@ case "$-" in *i*) : ;; *) return 0 2>/dev/null || exit 0 ;; esac
 [ -n "${AK_NO_LAUNCHER:-}" ] && return 0 2>/dev/null || true
 [ -n "${AK_LAUNCHER_SHOWN:-}" ] && return 0 2>/dev/null || true
 
-AK_DIR="${AK_LAUNCHER_DIR:-${AK_DIR:-${AK_APP_DIR:-$HOME/.termux-avid-kiya}}}"
+AK_DIR="${AK_LAUNCHER_DIR:-${AK_DIR:-${AK_APP_DIR:-$HOME/.termux-kiya}}}"
 export AK_DIR AK_LAUNCHER_SHOWN=1
 
 # Load libraries (order matters: utils → config → ui → system/ubuntu/logos)
@@ -90,7 +90,7 @@ ak_launcher_kiya_task() {
     case "$low" in
       exit|quit|q|termux|back) return 3 ;;
       menu|home|m)
-        [ -x "$AK_DIR/bin/avid" ] && "$AK_DIR/bin/avid" menu || true
+        [ -x "$AK_DIR/bin/kiya" ] && "$AK_DIR/bin/kiya" menu || true
         return 0 ;;
       open\ ubuntu|run\ ubuntu)
         if ak_ubuntu_installed; then ak_ubuntu_shell; else ak_launcher_installer_menu; fi
@@ -102,7 +102,7 @@ ak_launcher_kiya_task() {
         if ak_ubuntu_installed; then ak_ubuntu_shell; else ak_launcher_installer_menu; fi
         return 3 ;;
       منو|هوش\ مصنوعی|ابزارها|تست\ نفوذ|گوشی|ایجنت\ گوشی)
-        [ -x "$AK_DIR/bin/avid" ] && "$AK_DIR/bin/avid" menu || true
+        [ -x "$AK_DIR/bin/kiya" ] && "$AK_DIR/bin/kiya" menu || true
         return 0 ;;
     esac
   fi
@@ -168,16 +168,16 @@ ak_launcher_main() {
         ;;
       2) ak_launcher_installer_menu ;;
       3)
-        if [ -x "$AK_DIR/bin/avid" ]; then
-          "$AK_DIR/bin/avid" menu || true
+        if [ -x "$AK_DIR/bin/kiya" ]; then
+          "$AK_DIR/bin/kiya" menu || true
         else
-          ak_err "Avid Hub not found at $AK_DIR/bin/avid — re-run install.sh"
+          ak_err "Kiya Hub not found at $AK_DIR/bin/kiya — re-run install.sh"
           ak_pause
         fi
         ;;
       4)
-        if [ -x "$AK_DIR/bin/avid" ]; then
-          "$AK_DIR/bin/avid" mytools || true
+        if [ -x "$AK_DIR/bin/kiya" ]; then
+          "$AK_DIR/bin/kiya" mytools || true
         else
           ak_err "My Tools not found — re-run install.sh"
           ak_pause

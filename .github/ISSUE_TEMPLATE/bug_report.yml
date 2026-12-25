@@ -18,10 +18,10 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Relevant output (avid health / avid audit tail)
+      label: Relevant output (kiya health / kiya audit tail)
       description: "Remove any secrets before posting."
   - type: input
     id: version
     attributes:
-      label: avid version
-      placeholder: "avid version"
+      label: kiya version
+      placeholder: "kiya version"

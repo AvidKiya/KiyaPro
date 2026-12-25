@@ -142,16 +142,16 @@ ak_phone_status() {
 
 # ── Individual actions ───────────────────────────────────────
 ak_phone_toast() {
-  local msg="${1:-Avid agent}"
+  local msg="${1:-Kiya agent}"
   if ak_has termux-toast; then termux-toast "$msg" 2>/dev/null || true
   else printf '🤖 %s\n' "$msg"; fi
 }
 
 ak_phone_notify() { # TITLE TEXT
-  local title="${1:-Avid Agent}" text="${2:-}"
+  local title="${1:-Kiya Agent}" text="${2:-}"
   ak_has termux-notification || { ak_phone_missing termux-notification; return 1; }
-  termux-notification -t "$title" -c "$text" -i avid-agent --priority high 2>/dev/null || \
-    termux-notification -t "$title" -c "$text" -i avid-agent 2>/dev/null || true
+  termux-notification -t "$title" -c "$text" -i kiya-agent --priority high 2>/dev/null || \
+    termux-notification -t "$title" -c "$text" -i kiya-agent 2>/dev/null || true
   printf 'Notification sent: %s\n' "$title"
 }
 
@@ -226,7 +226,7 @@ ak_phone_camera() { # back|front
   local facing="${1:-back}" dir file
   ak_phone_confirm_sensitive "take a photo" || return 1
   ak_has termux-camera-photo || { ak_phone_missing termux-camera-photo; return 1; }
-  dir="$HOME/Pictures/avid-agent"; mkdir -p "$dir"
+  dir="$HOME/Pictures/kiya-agent"; mkdir -p "$dir"
   file="$dir/photo-$(ak_stamp).jpg"
   if [ "$facing" = "front" ]; then
     termux-camera-photo -f "$file" 2>/dev/null || true
@@ -339,12 +339,12 @@ ak_phone_execute() {
     wallpaper)       ak_phone_wallpaper "$value" ;;
     screenshot)
       if declare -F ak_phone_screenshot >/dev/null 2>&1; then ak_phone_screenshot "$value"
-      else ak_err "Screenshot needs the Shizuku bridge (avid shizuku setup)"; return 1; fi ;;
+      else ak_err "Screenshot needs the Shizuku bridge (kiya shizuku setup)"; return 1; fi ;;
     ubuntu_task)
       if declare -F ak_ubuntu_workspace_task >/dev/null 2>&1; then ak_ubuntu_workspace_task "${AK_AGENT_TOOL:-opencode}" "${message:-$text}"
       else ak_err "Ubuntu task runner unavailable (lib/capabilities.sh missing)"; return 1; fi ;;
     tap|swipe|type_text|keyevent)
-      declare -F ak_shizuku_exec >/dev/null 2>&1 || { ak_err "GUI actions need the Shizuku bridge (avid shizuku setup)"; return 1; }
+      declare -F ak_shizuku_exec >/dev/null 2>&1 || { ak_err "GUI actions need the Shizuku bridge (kiya shizuku setup)"; return 1; }
       case "$action" in
         tap)       ak_shizuku_exec "input tap $value" ;;
         swipe)     ak_shizuku_exec "input swipe $value" ;;
@@ -392,10 +392,10 @@ ak_phone_agent_once() { # TOOL TASK [confirm|noconfirm]
   local resp="" json_line=""
   if [ "$have_ai" = "1" ]; then
     local r; r="$(ak_ubuntu_rootfs)"
-    mkdir -p "$r/root/.avid-launcher" || return 1
+    mkdir -p "$r/root/.kiya" || return 1
     local mem_ctx=""
     if declare -F ak_memory_context >/dev/null 2>&1; then mem_ctx="$(ak_memory_context)"; fi
-    cat > "$r/root/.avid-launcher/phone-prompt.txt" <<EOF
+    cat > "$r/root/.kiya/phone-prompt.txt" <<EOF
 You are a phone-control planner on the user's own phone. The user asks for an action.
 Reply with ONLY one single-line JSON object, no other text, no markdown.
 Allowed actions (field "action"):
@@ -417,7 +417,7 @@ $mem_ctx
 
 User task: $task
 EOF
-    local cmd; cmd="$(ak_ai_headless_command "$tool" chat /root/.avid-launcher/phone-prompt.txt)" || return 1
+    local cmd; cmd="$(ak_ai_headless_command "$tool" chat /root/.kiya/phone-prompt.txt)" || return 1
     resp="$(ak_ubuntu_exec "$cmd" 2>/dev/null)"
     json_line="$(printf '%s\n' "$resp" | grep '"action"' | head -n 1 || true)"
   fi
@@ -431,7 +431,7 @@ EOF
   if [ -z "$json_line" ]; then
     ak_warn "No action found (the AI gave no JSON and no local rule matched). Raw AI reply:"
     printf '%s\n' "$resp" | tail -n 5
-    ak_warn "Install a brain (avid ai mimo) or try a phrasing like: toast hello / باتری"
+    ak_warn "Install a brain (kiya ai mimo) or try a phrasing like: toast hello / باتری"
     AK_PHONE_LAST_NOACTION=1
     return 1
   fi
@@ -474,7 +474,7 @@ ak_phone_agent() {
   esac
   ak_ubuntu_installed || { ak_err "Ubuntu is not installed yet (phone agent brain lives in Ubuntu)."; return 1; }
   ak_ai_present_in_ubuntu "$tool" 2>/dev/null || {
-    ak_err "$tool is not installed in Ubuntu yet — run: avid ai $tool"; return 1; }
+    ak_err "$tool is not installed in Ubuntu yet — run: kiya ai $tool"; return 1; }
 
   ak_banner "PHONE AGENT" "Brain: $tool · hands: Termux:API · you approve every action"
   printf 'Examples: "battery and wifi status", "toast well done",\n'

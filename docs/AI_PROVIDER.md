@@ -14,13 +14,13 @@ run models through your phone.
 ## شروع سریع / Quick start
 
 ```bash
-avid ai opencode      # نصب یک CLI (اولین بار، داخل Ubuntu)
-avid ai run-opencode  # اولین اجرا: لاگین/API key طبق راهنمای خود ابزار
-avid api              # اجرای سرور پروایدر
+kiya ai opencode      # نصب یک CLI (اولین بار، داخل Ubuntu)
+kiya ai run-opencode  # اولین اجرا: لاگین/API key طبق راهنمای خود ابزار
+kiya api              # اجرای سرور پروایدر
 ```
 
 سرور روی `http://127.0.0.1:8766/v1` (پیش‌فرض) گوش می‌دهد. تنظیمات در
-`~/.termux-avid-kiya/config`:
+`~/.termux-kiya/config`:
 
 ```bash
 AK_API_HOST="127.0.0.1"   # فقط لوکال (پیش‌فرض امن)
@@ -48,7 +48,7 @@ AK_API_TIMEOUT="300"      # مهلت اجرای CLI به ثانیه
 | هر نام ناشناخته‌ی دیگر (وقتی direct API فعال است) | fallback به direct API |
 
 > نکته: هر CLI باید **قبلاً یک بار داخل Ubuntu لاگین/تنظیم** شده باشد
-> (`avid ai run-claude` و...) وگرنه اجرای headless خطای auth می‌گیرد.
+> (`kiya ai run-claude` و...) وگرنه اجرای headless خطای auth می‌گیرد.
 > MiMo در حالت headless آزمایشی است (فرمان `mimo run`).
 
 ## مثال‌ها / Examples
@@ -82,8 +82,8 @@ print(r.choices[0].message.content)
 
 ## کار با APIهای دیگر (مدل‌ها + پروایدرهای خارجی) / Other APIs
 
-کلیدها در فایل `~/.termux-avid-kiya/ai.env` نگه داشته می‌شوند
-(ویرایش: `avid ai providers`) — نمونه در `ai.env.example`:
+کلیدها در فایل `~/.termux-kiya/ai.env` نگه داشته می‌شوند
+(ویرایش: `kiya ai providers`) — نمونه در `ai.env.example`:
 
 ```bash
 OPENAI_API_KEY=sk-...
@@ -93,7 +93,7 @@ ANTHROPIC_API_KEY=...
 GEMINI_API_KEY=...
 ```
 
-این فایل (chmod 600) داخل Ubuntu در `/root/.avid-launcher/ai.env` کپی و در
+این فایل (chmod 600) داخل Ubuntu در `/root/.kiya/ai.env` کپی و در
 شل‌های bash لود می‌شود؛ پس:
 
 - **Aider** با هر مدل OpenAI-compatible کار می‌کند:

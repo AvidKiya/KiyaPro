@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-#  Kiya Pro · `avid` command
+#  Kiya Pro · `kiya` command
 #
 #  Usage:
-#    avid                interactive hub (default)
-#    avid menu|ubuntu|termux|ai|dev|cyber|health|web|logs
-#    avid ubuntu shell|install|patch|reinstall|info
-#    avid ai mimo|claude|gemini|aider|all
-#    avid cyber <essential|recon|web|hash|ctf|forensics|reverse|full|health>
-#    avid backup|config|update|version|help
+#    kiya                interactive hub (default)
+#    kiya menu|ubuntu|termux|ai|dev|cyber|health|web|logs
+#    kiya ubuntu shell|install|patch|reinstall|info
+#    kiya ai mimo|claude|gemini|aider|all
+#    kiya cyber <essential|recon|web|hash|ctf|forensics|reverse|full|health>
+#    kiya backup|config|update|version|help
 #
 #  Non-interactive one-shots (scriptable):
-#    avid health · avid ubuntu info · avid version
+#    kiya health · kiya ubuntu info · kiya version
 # ─────────────────────────────────────────────────────────────
 set -u
 
@@ -25,10 +25,12 @@ ak_resolve_self() {
   printf '%s' "$resolved"
 }
 AK_SELF="$(ak_resolve_self)"
-if [ -n "${AK_DIR:-}" ]; then
-  : # explicit override
+if [ -n "${AK_DIR:-}" ] && [ -f "${AK_DIR}/lib/ui.sh" ]; then
+  : # explicit override (still valid)
+elif [ -f "$HOME/.termux-kiya/lib/ui.sh" ]; then
+  AK_DIR="$HOME/.termux-kiya"
 elif [ -f "$HOME/.termux-avid-kiya/lib/ui.sh" ]; then
-  AK_DIR="$HOME/.termux-avid-kiya"
+  AK_DIR="$HOME/.termux-avid-kiya" # pre-rename install; migration runs on next install/update
 else
   AK_DIR="$(dirname "$(dirname "$AK_SELF")")"
 fi
@@ -113,7 +115,7 @@ ak_ai_status() {
     if ak_ai_present_in_ubuntu "$tool"; then
       ak_ok "$(ak_ai_label "$tool") ($tool) $(ak_ai_cost_label "$tool") — installed"
     else
-      ak_warn "$(ak_ai_label "$tool") ($tool) $(ak_ai_cost_label "$tool") — not installed (avid ai $tool)"
+      ak_warn "$(ak_ai_label "$tool") ($tool) $(ak_ai_cost_label "$tool") — not installed (kiya ai $tool)"
     fi
   done
   return 0
@@ -145,11 +147,11 @@ ak_install_ai_one() { # mimo|opencode|claude|codex|gemini|aider|qwen|copilot|all
 ak_backup_now() {
   local dest="$AK_DIR/backups" stamp name
   mkdir -p "$dest"
-  stamp="$(ak_stamp)"; name="avid-backup-$stamp"
+  stamp="$(ak_stamp)"; name="kiya-backup-$stamp"
   ak_step "Creating backup in $dest/$name …"
   if ak_has tar; then
     tar -czf "$dest/$name.tar.gz" -C "$HOME" \
-      ".termux-avid-kiya/config" ".bashrc" 2>/dev/null || \
+      ".termux-kiya/config" ".bashrc" 2>/dev/null || \
     tar -czf "$dest/$name.tar.gz" -C "$AK_DIR" config 2>/dev/null || true
   fi
   cp -R "$AK_DIR/config" "$dest/$name.config" 2>/dev/null || true
@@ -157,7 +159,7 @@ ak_backup_now() {
 }
 
 
-# avid agent [tool] "any task" — run a task in the Ubuntu workspace.
+# kiya agent [tool] "any task" — run a task in the Ubuntu workspace.
 # The brain installs missing tools itself (see lib/capabilities.sh).
 ak_agent_cmd() {
   local tool="opencode" task=""
@@ -165,11 +167,11 @@ ak_agent_cmd() {
     mimo|opencode|claude|codex|gemini|aider|qwen|copilot) tool="$1"; shift ;;
   esac
   task="$*"
-  [ -n "$task" ] || { ak_err 'Usage: avid agent [tool] "any task" — e.g. avid agent "download this video as mp3: <url>"'; return 2; }
+  [ -n "$task" ] || { ak_err 'Usage: kiya agent [tool] "any task" — e.g. kiya agent "download this video as mp3: <url>"'; return 2; }
   ak_ubuntu_workspace_task "$tool" "$task"
 }
 
-# avid setup [free|all|none] [novoice] — FULL one-command setup:
+# kiya setup [free|all|none] [novoice] — FULL one-command setup:
 # Ubuntu + patch + AI CLIs + capability tools + voice pack + automation.
 ak_full_setup() {
   local mode="free" voice=1 a=""
@@ -182,7 +184,7 @@ ak_full_setup() {
   ak_banner "FULL SETUP" "one command: Ubuntu + AI + voice + tools (AI mode: $mode)"
   ak_step "[1/4] Ubuntu container"
   if ! ak_ubuntu_installed; then
-    ak_ubuntu_install || { ak_err "Ubuntu install failed — check the network, then re-run: avid setup"; return 1; }
+    ak_ubuntu_install || { ak_err "Ubuntu install failed — check the network, then re-run: kiya setup"; return 1; }
   else
     ak_ok "Ubuntu already installed."
   fi
@@ -196,12 +198,12 @@ ak_full_setup() {
       none) : ;;
     esac
     ak_ubuntu_run_script "ubuntu-patch.sh"
-  ) || ak_warn "Ubuntu patch had errors — repair anytime with: avid ai <tool>"
+  ) || ak_warn "Ubuntu patch had errors — repair anytime with: kiya ai <tool>"
   ak_step "[3/4] Capability tools (ffmpeg, yt-dlp, pandoc, tesseract…)"
   ak_run_pack capabilities || ak_warn "Capability tools partially failed — the agent installs missing tools on demand anyway."
   if [ "$voice" = "1" ]; then
     ak_step "[4/4] Voice pack (offline Persian/English speech)"
-    ak_run_pack voice || ak_warn "Voice pack failed — re-run later: avid voice install"
+    ak_run_pack voice || ak_warn "Voice pack failed — re-run later: kiya voice install"
   else
     ak_step "[4/4] Voice pack skipped (novoice)"
   fi
@@ -210,8 +212,8 @@ ak_full_setup() {
   printf '\n'
   ak_banner "SETUP DONE" "ready to use"
   ak_ai_status || true
-  printf '\n%sFree routes are badged in every AI picker — details: avid ai free%s\n' "$AK_C_DIM" "$AK_C_RESET"
-  printf 'Next:  avid             hub menu\n       avid voice agent  talk to it\n       avid agent "any task"   Ubuntu agent (installs missing tools)\n\n'
+  printf '\n%sFree routes are badged in every AI picker — details: kiya ai free%s\n' "$AK_C_DIM" "$AK_C_RESET"
+  printf 'Next:  kiya             hub menu\n       kiya voice agent  talk to it\n       kiya agent "any task"   Ubuntu agent (installs missing tools)\n\n'
   return 0
 }
 
@@ -257,7 +259,7 @@ ak_kiya_task() {
   ak_kiya_task_core "$tool" "$task" "$mode"
 }
 
-# Kiya assistant home: the first screen of Kiya Pro (startup + `avid`).
+# Kiya assistant home: the first screen of Kiya Pro (startup + `kiya`).
 # Say the wake word («Kiya») then speak OR type any task — phone actions,
 # Ubuntu tasks and navigation all route through ak_kiya_task.
 # Keys: Enter/T = type a task · M = full menu · Q = exit to plain Termux
@@ -279,7 +281,7 @@ ak_kiya_home() {
   if [ -n "$scan_mode" ]; then
     ak_system_line "Assistant" "🎙️ فعال — بگو: ${AK_VOICE_WAKEWORD:-Kiya}"
   else
-    ak_system_line "Assistant" "⌨️ فعال (صدا: avid voice install)"
+    ak_system_line "Assistant" "⌨️ فعال (صدا: kiya voice install)"
   fi
   while true; do
     printf '\n%s🎙️ Kiya گوش می‌دهد…  Enter=تایپ دستور · M=منوی کامل · Q=خروج به ترمکس%s\n' "$AK_C_DIM" "$AK_C_RESET"
@@ -468,7 +470,7 @@ ak_menu_ai() {
         labels+=("$(ak_ai_label "$tool") $(ak_ai_cost_label "$tool") — – not installed")
       fi
     done
-    labels+=("🆓 Free models guide (avid ai free)" "Install ALL recommended AI tools" "← Back")
+    labels+=("🆓 Free models guide (kiya ai free)" "Install ALL recommended AI tools" "← Back")
     ak_select "" "${labels[@]}" || return 0
     if [ "$AK_SELECTED_INDEX" -lt "${#tools[@]}" ]; then
       ak_menu_ai_tool "${tools[$AK_SELECTED_INDEX]}"
@@ -597,7 +599,7 @@ ak_menu_phone() {
       1) ak_pick_ai_tool "Phone agent brain — pick an AI CLI" && ak_phone_agent "$AK_AI_TOOL" ;;
       2) : ;;
       3) printf 'Message: '; read -r msg; [ -n "$msg" ] && ak_phone_toast "$msg" ;;
-      4) printf 'Title: '; read -r title; printf 'Text: '; read -r text; ak_phone_notify "${title:-Avid Agent}" "$text" ;;
+      4) printf 'Title: '; read -r title; printf 'Text: '; read -r text; ak_phone_notify "${title:-Kiya Agent}" "$text" ;;
       5) printf 'URL: '; read -r arg; ak_phone_open_url "$arg" ;;
       6)
         if ak_select "Clipboard" "Set clipboard text" "Get clipboard text" "← Back"; then
@@ -692,8 +694,8 @@ ak_view_logs() {
   printf '\n%sLogs in %s%s\n' "$AK_C_BOLD" "$AK_LOG_DIR" "$AK_C_RESET"
   ls -lh "$AK_LOG_DIR" 2>/dev/null || ak_warn "No logs yet."
   local f=""
-  printf 'Log file name (Enter = avid.log): '; read -r f || return 0
-  [ -z "$f" ] && f="avid.log"
+  printf 'Log file name (Enter = kiya.log): '; read -r f || return 0
+  [ -z "$f" ] && f="kiya.log"
   "${PAGER:-less}" "$AK_LOG_DIR/$f" 2>/dev/null || cat "$AK_LOG_DIR/$f" 2>/dev/null || true
 }
 
@@ -730,7 +732,7 @@ ak_usage() {
   cat <<EOF
 Kiya Pro v${AK_VERSION}
 
-Usage: avid [command]
+Usage: kiya [command]
 
   menu            Interactive hub (default)
   ubuntu          Ubuntu menu
@@ -788,7 +790,7 @@ case "$cmd" in
       free)     ak_ai_show_free_catalog ;;
       mimo|opencode|claude|codex|gemini|aider|qwen|copilot|all) ak_install_ai_one "$2" ;;
       run-*)  ak_ai_run "${2#run-}" ;;
-      *) ak_err "Unknown ai subcommand: ${2:-} (try: avid ai status)"; exit 2 ;;
+      *) ak_err "Unknown ai subcommand: ${2:-} (try: kiya ai status)"; exit 2 ;;
     esac ;;
   dev)  ak_run_pack dev ;;
   cyber|security)
@@ -820,7 +822,7 @@ case "$cmd" in
       status)  ak_phone_status ;;
       agent)   ak_phone_agent "${3:-opencode}" ;;
       toast)   ak_phone_toast "${3:-}" ;;
-      notify)  ak_phone_notify "${3:-Avid Agent}" "${4:-}" ;;
+      notify)  ak_phone_notify "${3:-Kiya Agent}" "${4:-}" ;;
       camera)  ak_phone_camera "${3:-back}" ;;
       location) ak_phone_location "${3:-gps}" ;;
       gui)         ak_phone_gui_once "${3:-opencode}" ;;
@@ -880,12 +882,12 @@ case "$cmd" in
     case "${2:-termux}" in
       ubuntu) ak_show_ubuntu_splash ;;
       termux|"") ak_show_termux_splash ;;
-      *) ak_err "Usage: avid splash [termux|ubuntu]"; exit 2 ;;
+      *) ak_err "Usage: kiya splash [termux|ubuntu]"; exit 2 ;;
     esac ;;
   about|version|-v|--version)
     [ "$cmd" = "version" ] || [ "$cmd" = "-v" ] || [ "$cmd" = "--version" ] \
-      && { printf 'avid %s\n' "$AK_VERSION"; exit 0; }
+      && { printf 'kiya %s\n' "$AK_VERSION"; exit 0; }
     ak_about ;;
   help|-h|--help) ak_usage ;;
-  *) ak_err "Unknown command: $cmd (try: avid help)"; exit 2 ;;
+  *) ak_err "Unknown command: $cmd (try: kiya help)"; exit 2 ;;
 esac

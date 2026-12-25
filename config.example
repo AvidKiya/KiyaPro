@@ -1,6 +1,6 @@
 # ─────────────────────────────────────────────────────────────
 #  Kiya Pro · config
-#  Installed copy:  ~/.termux-avid-kiya/config
+#  Installed copy:  ~/.termux-kiya/config
 #  Safe to edit with a text editor. Unknown lines are ignored.
 # ─────────────────────────────────────────────────────────────
 
@@ -38,7 +38,7 @@ AK_SHOW_SYSTEM_INFO="1"
 AK_SHOW_WEATHER="0"
 AK_WTTR_LOCATION="36.46,52.86"
 
-# Short coloured prompt: avid:/path$  (1/0)
+# Short coloured prompt: kiya:/path$  (1/0)
 AK_SET_PROMPT="1"
 
 # Clear screen before the startup banner (1/0)
@@ -54,7 +54,7 @@ AK_AUTO_FISH_AFTER_UBUNTU="1"
 AK_INSTALL_FISH_OMF="1"
 
 # AI CLI tools installed by the Ubuntu patcher (each 1/0)
-# You can also install/run them any time from the hub: avid ai
+# You can also install/run them any time from the hub: kiya ai
 AK_INSTALL_MIMO="1"        # MiMo Code (Xiaomi)
 AK_INSTALL_OPENCODE="0"    # OpenCode (opencode-ai)
 AK_INSTALL_CLAUDE="0"      # Claude Code (Anthropic)
@@ -71,13 +71,13 @@ AK_SPLASH_PAUSE="0"        # 1 = press Enter after the splash before entering
 # Bind your Termux home into Ubuntu at /root/termux-home (1/0)
 AK_BIND_TERMUX_HOME="0"
 
-# Local web dashboard (`avid web`) — binds to localhost only by default
+# Local web dashboard (`kiya web`) — binds to localhost only by default
 AK_WEB_HOST="127.0.0.1"
 AK_WEB_PORT="8765"
 
-# AI provider API (`avid api`) — turns the Ubuntu AI CLIs into an
+# AI provider API (`kiya api`) — turns the Ubuntu AI CLIs into an
 # OpenAI-compatible /v1 API on this phone. API keys for direct models
-# live in ~/.termux-avid-kiya/ai.env (edit: avid ai providers).
+# live in ~/.termux-kiya/ai.env (edit: kiya ai providers).
 AK_API_HOST="127.0.0.1"      # keep localhost unless you set a token
 AK_API_PORT="8766"
 AK_API_TOKEN=""              # strongly recommended if host != 127.0.0.1
@@ -87,7 +87,7 @@ AK_API_TIMEOUT="300"
 # non-interactive shells (0 = refuse, ask a human instead)
 AK_PHONE_CONFIRM="0"
 
-# Voice agent (`avid phone` -> Voice, or `avid voice agent`)
+# Voice agent (`kiya phone` -> Voice, or `kiya voice agent`)
 AK_VOICE_LANG="fa"            # fa | en | auto (offline Vosk models)
 AK_VOICE_SECONDS="6"          # recording length per utterance
 AK_VOICE_TTS_LANG="fa-IR"     # spoken replies language
@@ -96,11 +96,11 @@ AK_PHONE_READONLY="0"         # 1 = agent may only read/report, never change any
 AK_CONFIRM_MODE="ask"         # ask | pin | fingerprint (agent execution confirmation)
 AK_AGENT_PIN_SHA256=""        # set via: printf %s YOURPIN | sha256sum
 AK_VOICE_HANDSFREE="1"        # confirm by voice ("بله"/"yes") in the voice agent
-AK_VOICE_WAKEWORD="Kiya"      # say this word first: Kiya assistant home + `avid voice wake`
+AK_VOICE_WAKEWORD="Kiya"      # say this word first: Kiya assistant home + `kiya voice wake`
 AK_KIYA_ASSISTANT_HOME="1"    # 1 = Kiya listens INSIDE the classic menus (say Kiya / t=type); 0 = menus only
 AK_FA_RESHAPE="1"             # 1 = Persian text displays correctly in Termux (auto reshaping)
 AK_UPDATE_CHECK="1"           # 1 = on Termux start, check GitHub repo for a new Kiya Pro release
 AK_UPDATE_AUTO="0"            # 0 = ask before updating · 1 = update automatically
-AK_UPDATE_INTERVAL_H="24"     # hours between automatic checks (manual: avid checkupdate)
+AK_UPDATE_INTERVAL_H="24"     # hours between automatic checks (manual: kiya checkupdate)
 AK_REPO_URL="https://raw.githubusercontent.com/AvidKiya/KiyaPro/main"
 AK_RISH_PATH=""               # e.g. $HOME/rish (Shizuku client; empty = auto-detect)

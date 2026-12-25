@@ -5,16 +5,16 @@
 #    bash uninstall.sh [--yes] [--purge] [--remove-ubuntu] [--dry-run]
 #
 #  • Removes ONLY our marked block from ~/.bashrc (backup first)
-#  • Removes the fish hook + `avid` symlink
+#  • Removes the fish hook + `kiya` symlink
 #  • App dir is kept unless you confirm (or pass --purge)
 #  • Ubuntu container is kept unless you pass --remove-ubuntu
 #    AND type REMOVE
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
-MARK_BEGIN="# >>> AVID_KIYA_LAUNCHER >>>"
-MARK_END="# <<< AVID_KIYA_LAUNCHER <<<"
-APP_DIR="${AK_DIR:-${AK_APP_DIR:-$HOME/.termux-avid-kiya}}"
+MARK_BEGIN="# >>> KIYA_LAUNCHER >>>"
+MARK_END="# <<< KIYA_LAUNCHER <<<"
+APP_DIR="${AK_DIR:-${AK_APP_DIR:-$HOME/.termux-kiya}}"
 YES=0; PURGE=0; REMOVE_UBUNTU=0; DRY_RUN=0
 
 for arg in "$@"; do
@@ -42,7 +42,7 @@ if [ -f "$BASHRC_FILE" ] && grep -Fxq "$MARK_BEGIN" "$BASHRC_FILE"; then
   if [ "$DRY_RUN" = "1" ]; then
     note "[dry-run] would remove launcher block from $BASHRC_FILE"
   else
-    cp -p "$BASHRC_FILE" "$BASHRC_FILE.pre-avid-uninstall-$(stamp)"
+    cp -p "$BASHRC_FILE" "$BASHRC_FILE.pre-kiya-uninstall-$(stamp)"
     tmp="$(mktemp)"
     awk -v b="$MARK_BEGIN" -v e="$MARK_END" '
       $0 == b {skip=1; next}
@@ -57,14 +57,14 @@ else
 fi
 
 # ── 2 · fish hook + symlink ──────────────────────────────────
-FISH_CONF="$HOME/.config/fish/conf.d/avid-launcher.fish"
+FISH_CONF="$HOME/.config/fish/conf.d/kiya-launcher.fish"
 if [ -f "$FISH_CONF" ]; then
   [ "$DRY_RUN" = "1" ] && note "[dry-run] would remove $FISH_CONF" || rm -f "$FISH_CONF"
   note "[✓] Removed fish hook."
 fi
-for link in "${PREFIX:-}/bin/avid" "$HOME/.local/bin/avid"; do
+for link in "${PREFIX:-}/bin/kiya" "$HOME/.local/bin/kiya"; do
   [ -n "$link" ] && [ -L "$link" ] || continue
-  if [ "$(readlink "$link" 2>/dev/null || true)" = "$APP_DIR/bin/avid" ]; then
+  if [ "$(readlink "$link" 2>/dev/null || true)" = "$APP_DIR/bin/kiya" ]; then
     [ "$DRY_RUN" = "1" ] && note "[dry-run] would remove symlink $link" || rm -f "$link"
     note "[✓] Removed symlink $link"
   fi

@@ -40,7 +40,7 @@ curl -fsSL https://raw.githubusercontent.com/AvidKiya/KiyaPro/main/install-remot
 
 ```bash
 # فقط فایل‌ها نصب شود، بدون setup کامل:
-AVID_SETUP=0 bash -c "$(curl -fsSL <url بالا>)"
+KIYA_SETUP=0 bash -c "$(curl -fsSL <url بالا>)"
 
 # همه AIها به‌جای مجموعه رایگان‌اول:
 … | bash -s -- --ai-all
@@ -54,7 +54,7 @@ cd KiyaPro
 bash setup.sh            # یک دستور = نصب + راه‌اندازی کامل
 ```
 
-و بعد از نصب، هر وقت خواستید: `avid setup` (نصب مجدد/تکمیل بخش‌های جاافتاده).
+و بعد از نصب، هر وقت خواستید: `kiya setup` (نصب مجدد/تکمیل بخش‌های جاافتاده).
 
 ## ۴) انتشار نسخه (Release)
 
@@ -67,5 +67,5 @@ bash setup.sh            # یک دستور = نصب + راه‌اندازی کا
 ## ۵) آپدیت کاربران فعلی
 
 ```bash
-avid update        # از update.sh پروژه (اگر داخل ریپو کلون شده‌اید: git pull)
+kiya update        # از update.sh پروژه (اگر داخل ریپو کلون شده‌اید: git pull)
 ```

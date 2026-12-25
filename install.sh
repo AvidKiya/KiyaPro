@@ -23,12 +23,14 @@
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
-MARK_BEGIN="# >>> AVID_KIYA_LAUNCHER >>>"
-MARK_END="# <<< AVID_KIYA_LAUNCHER <<<"
+MARK_BEGIN="# >>> KIYA_LAUNCHER >>>"
+MARK_END="# <<< KIYA_LAUNCHER <<<"
+OLD_MARK_BEGIN="# >>> AVID_KIYA_LAUNCHER >>>" # pre-rename (v4.4.9 migration)
+OLD_MARK_END="# <<< AVID_KIYA_LAUNCHER <<<"
 
 # ── options ──────────────────────────────────────────────────
 MINIMAL=0; SKIP_PKG=0; DRY_RUN=0; YES=0; FORCE_CONFIG=0
-FULL="${AVID_FULL:-0}"; SETUP_AI="free"
+FULL="${KIYA_FULL:-0}"; SETUP_AI="free"
 FISH_MODE=""   # "", "with", "without"
 for arg in "$@"; do
   case "$arg" in
@@ -58,9 +60,9 @@ WITH_FISH=1
 
 # ── paths ────────────────────────────────────────────────────
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP_DIR="${AK_DIR:-${AK_APP_DIR:-$HOME/.termux-avid-kiya}}"
+APP_DIR="${AK_DIR:-${AK_APP_DIR:-$HOME/.termux-kiya}}"
 BASHRC_FILE="$HOME/.bashrc"
-FISH_CONF="$HOME/.config/fish/conf.d/avid-launcher.fish"
+FISH_CONF="$HOME/.config/fish/conf.d/kiya-launcher.fish"
 STAMP="$(date '+%Y%m%d-%H%M%S' 2>/dev/null || date '+%s')"
 
 # ── tiny output helpers (standalone: libs aren't installed yet) ──
@@ -127,13 +129,13 @@ backup_file() { # backup_file FILE  (no-op in dry-run / when missing)
   if [ "$DRY_RUN" = "1" ]; then
     printf '  [dry-run] backup %s\n' "$1"; return 0
   fi
-  cp -p "$1" "$1.pre-avid-$STAMP" && ok "Backup: $1.pre-avid-$STAMP"
+  cp -p "$1" "$1.pre-kiya-$STAMP" && ok "Backup: $1.pre-kiya-$STAMP"
 }
-strip_block() { # strip_block FILE — removes our marked block (awk, exact lines)
-  local f="$1" tmp
+strip_block() { # strip_block FILE [BEGIN END] — removes our marked block (awk, exact lines)
+  local f="$1" b="${2:-$MARK_BEGIN}" e="${3:-$MARK_END}" tmp
   [ -f "$f" ] || return 0
   tmp="$(mktemp)"
-  awk -v b="$MARK_BEGIN" -v e="$MARK_END" '
+  awk -v b="$b" -v e="$e" '
     $0 == b {skip=1; next}
     $0 == e {skip=0; next}
     !skip {print}
@@ -143,7 +145,7 @@ strip_block() { # strip_block FILE — removes our marked block (awk, exact line
 
 # ── preflight ────────────────────────────────────────────────
 printf '\n\033[1mKiya Pro · installer\033[0m\n'
-for req in "scripts/launcher.sh" "bin/avid" "lib/ui.sh" \
+for req in "scripts/launcher.sh" "bin/kiya" "lib/ui.sh" \
            "lib/ubuntu.sh" "scripts/ubuntu-patch.sh" "config.example"; do
   [ -f "$PROJECT_DIR/$req" ] || { err "Missing required file: $req — run install.sh from the project folder."; exit 1; }
 done
@@ -200,6 +202,26 @@ else
 fi
 
 # ── 3 · copy files ───────────────────────────────────────────
+# ── rename migration: ~/.termux-avid-kiya → ~/.termux-kiya (v4.4.9) ──────
+# Only when this install resolved to the OLD app dir (AK_DIR inherited from
+# a pre-rename shell, or update-in-place). The old install (config, ai.env,
+# logs) is carried over; the old dir is removed at step 7.
+OLD_APP_DIR="$HOME/.termux-avid-kiya"
+KIYA_MIGRATED=0
+if [ "$DRY_RUN" = "0" ] && [ -d "$OLD_APP_DIR" ] && [ "$APP_DIR" = "$OLD_APP_DIR" ]; then
+  APP_DIR="$HOME/.termux-kiya"; export AK_DIR="$APP_DIR" AK_APP_DIR="$APP_DIR"
+  if [ ! -d "$APP_DIR" ]; then
+    mkdir -p "$APP_DIR"
+    cp -a "$OLD_APP_DIR/." "$APP_DIR/" 2>/dev/null || true
+    ok "Renamed app dir: $OLD_APP_DIR → $APP_DIR (config/ai.env/logs preserved)"
+  else
+    [ ! -f "$APP_DIR/config" ] && [ -f "$OLD_APP_DIR/config" ] && cp "$OLD_APP_DIR/config" "$APP_DIR/config" 2>/dev/null || true
+    [ ! -f "$APP_DIR/ai.env" ] && [ -f "$OLD_APP_DIR/ai.env" ] && cp "$OLD_APP_DIR/ai.env" "$APP_DIR/ai.env" 2>/dev/null || true
+    ok "App dir renamed to $APP_DIR (existing config/ai.env kept)"
+  fi
+  KIYA_MIGRATED=1
+fi
+
 step "[3/7] Installing files → $APP_DIR"
 run mkdir -p "$APP_DIR/lib" "$APP_DIR/scripts" "$APP_DIR/bin"
 copy_path "$PROJECT_DIR/lib"      "$APP_DIR/lib"
@@ -211,7 +233,7 @@ for extra in config.example ai.env.example update.sh uninstall.sh setup.sh insta
   [ -f "$PROJECT_DIR/$extra" ] && { run cp "$PROJECT_DIR/$extra" "$APP_DIR/$extra"; }
 done
 if [ "$DRY_RUN" = "0" ]; then
-  chmod +x "$APP_DIR/bin/avid" "$APP_DIR/scripts/"*.sh "$APP_DIR/"*.sh 2>/dev/null || true
+  chmod +x "$APP_DIR/bin/kiya" "$APP_DIR/scripts/"*.sh "$APP_DIR/"*.sh 2>/dev/null || true
 fi
 
 # ── 4 · config (never clobber the user's) ────────────────────
@@ -232,7 +254,7 @@ if [ -f "$APP_DIR/ai.env" ]; then
   ok "Keeping your existing ai.env (API keys)."
 else
   run cp "$PROJECT_DIR/ai.env.example" "$APP_DIR/ai.env"
-  ok "ai.env created — add provider keys with: avid ai providers"
+  ok "ai.env created — add provider keys with: kiya ai providers"
 fi
 
 # ── 5 · ~/.bashrc block (insert/refresh, never rewrite) ──────
@@ -240,6 +262,7 @@ step "[5/7] Startup hook in ~/.bashrc (your file is preserved)"
 touch "$BASHRC_FILE" 2>/dev/null || true
 if [ "$DRY_RUN" = "0" ]; then
   backup_file "$BASHRC_FILE"
+  strip_block "$BASHRC_FILE" "$OLD_MARK_BEGIN" "$OLD_MARK_END" # pre-rename block (v4.4.9)
   strip_block "$BASHRC_FILE"
   cat >> "$BASHRC_FILE" <<EOF
 
@@ -263,7 +286,7 @@ if [ "$WITH_FISH" = "1" ]; then
     mkdir -p "$(dirname "$FISH_CONF")"
     backup_file "$FISH_CONF"
     cat > "$FISH_CONF" <<EOF
-# >>> AVID_LAUNCHER >>>
+# >>> KIYA_LAUNCHER >>>
 # If Termux starts in fish, hand over to bash once so the launcher menu shows.
 if status is-interactive
     if not set -q AK_LAUNCHER_SHOWN; and test -f "$APP_DIR/scripts/launcher.sh"
@@ -271,27 +294,43 @@ if status is-interactive
         exec bash -i
     end
 end
-# <<< AVID_LAUNCHER <<<
+# <<< KIYA_LAUNCHER <<<
 EOF
     ok "fish hook installed: $FISH_CONF"
+    rm -f "$HOME/.config/fish/conf.d/avid-launcher.fish" 2>/dev/null || true # pre-rename hook, removed (v4.4.9)
   else
     printf '  [dry-run] would write %s\n' "$FISH_CONF"
   fi
 else
   warn "Skipped (--no-fish / --minimal)."
 fi
+# pre-rename fish hook cleanup (v4.4.9) — also when the fish step is skipped
+rm -f "$HOME/.config/fish/conf.d/avid-launcher.fish" 2>/dev/null || true
 
-# ── 7 · `avid` command symlink ───────────────────────────────
-step "[7/7] 'avid' command"
+# ── 7 · `kiya` command symlink ───────────────────────────────
+step "[7/7] 'kiya' command"
 BIN_DIR=""
 if [ -n "${PREFIX:-}" ]; then BIN_DIR="$PREFIX/bin"
 else BIN_DIR="$HOME/.local/bin"; fi
 if [ "$DRY_RUN" = "0" ]; then
   mkdir -p "$BIN_DIR"
-  ln -sf "$APP_DIR/bin/avid" "$BIN_DIR/avid"
-  ok "Symlink: $BIN_DIR/avid → $APP_DIR/bin/avid"
+  ln -sf "$APP_DIR/bin/kiya" "$BIN_DIR/kiya"
+  [ -L "$BIN_DIR/avid" ] && rm -f "$BIN_DIR/avid" 2>/dev/null || true # pre-rename command, removed (v4.4.9)
+  [ -L "$HOME/.local/bin/avid" ] && rm -f "$HOME/.local/bin/avid" 2>/dev/null || true
+  ok "Symlink: $BIN_DIR/kiya → $APP_DIR/bin/kiya"
 else
-  printf '  [dry-run] ln -sf %s/bin/avid %s/avid\n' "$APP_DIR" "$BIN_DIR"
+  printf '  [dry-run] ln -sf %s/bin/kiya %s/kiya\n' "$APP_DIR" "$BIN_DIR"
+fi
+
+# ── finish rename migration (v4.4.9): drop the old app dir ──────────────
+if [ "${KIYA_MIGRATED:-0}" = "1" ] && [ "$DRY_RUN" = "0" ] && [ -d "$OLD_APP_DIR" ] && [ -f "$APP_DIR/config" ]; then
+  if [ "$PROJECT_DIR" != "$OLD_APP_DIR" ]; then
+    rm -rf "$OLD_APP_DIR" && ok "Removed old app dir $OLD_APP_DIR"
+  else
+    # update-in-place: this script itself lives in the old dir — remove deferred
+    ( sleep 3; rm -rf "$OLD_APP_DIR" ) >/dev/null 2>&1 &
+    ok "Old app dir $OLD_APP_DIR will be removed automatically (rename migration)"
+  fi
 fi
 
 # ── done ─────────────────────────────────────────────────────
@@ -300,11 +339,11 @@ fi
 if [ "$FULL" = "1" ]; then
   step "[8/8] Full setup — Ubuntu + AI CLIs + voice + tools"
   if [ "$DRY_RUN" = "1" ]; then
-    printf '  [dry-run] would run: avid setup %s\n' "$SETUP_AI"
+    printf '  [dry-run] would run: kiya setup %s\n' "$SETUP_AI"
   elif [ "$IS_TERMUX" = "1" ]; then
-    "$APP_DIR/bin/avid" setup "$SETUP_AI" || warn "Full setup partially failed — finish anytime with: avid setup"
+    "$APP_DIR/bin/kiya" setup "$SETUP_AI" || warn "Full setup partially failed — finish anytime with: kiya setup"
   else
-    warn "Full setup needs Termux — skipped here (on the phone run: avid setup)."
+    warn "Full setup needs Termux — skipped here (on the phone run: kiya setup)."
   fi
 fi
 
@@ -315,5 +354,5 @@ case "${SHELL:-}" in
   *fish*) printf '\033[33m[!] You are inside fish — do NOT run `source ~/.bashrc`.\033[0m\n      Use: exec bash -i\n' ;;
 esac
 printf '\nFirst time in Ubuntu? Choose menu option 3 once (install + patch).\n'
-printf 'Then option 2 opens a real Ubuntu shell. Full hub anytime:  avid\n'
+printf 'Then option 2 opens a real Ubuntu shell. Full hub anytime:  kiya\n'
 printf 'فارسی: برای دیدن راهنما فایل docs/README.fa.md را بخوانید.\n\n'

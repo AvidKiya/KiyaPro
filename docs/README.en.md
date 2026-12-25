@@ -6,7 +6,7 @@ new shell so you can pick:
 1. 🐧 **Termux** — the Termux environment (fish + batman theme if enabled)
 2. ☣️ **Ubuntu** — a real Ubuntu shell on your phone via `proot-distro`
 3. ⚙️ **Ubuntu installer / patcher** — install Ubuntu + dev tools + PATH fix + AI tools
-4. 🧰 **Avid Hub** — the full management hub (`avid` command)
+4. 🧰 **Kiya Hub** — the full management hub (`kiya` command)
 5. 🚪 **Normal Termux** — plain bash, no menu fuss
 
 ---
@@ -31,9 +31,9 @@ Control it with `AK_SHOW_SPLASH="0"` (off) or `AK_SPLASH_PAUSE="1"`
 (wait for Enter). Preview any time:
 
 ```bash
-avid logos           # both logos only
-avid splash termux   # Termux splash + specs
-avid splash ubuntu   # Ubuntu splash + specs
+kiya logos           # both logos only
+kiya splash termux   # Termux splash + specs
+kiya splash ubuntu   # Ubuntu splash + specs
 ```
 
 ## Install
@@ -71,9 +71,9 @@ Unlike the original project, this installer **never rewrites `~/.bashrc` from
 zero**. It inserts (and refreshes) a marked block and backs up your file first:
 
 ```bash
-# >>> AVID_KIYA_LAUNCHER >>>
+# >>> KIYA_LAUNCHER >>>
 ...
-# <<< AVID_KIYA_LAUNCHER <<<
+# <<< KIYA_LAUNCHER <<<
 ```
 
 Re-running `install.sh` is safe and idempotent, and your existing config is
@@ -102,44 +102,44 @@ Want bare Ubuntu first? Pick “Install Ubuntu” only; patch later any time.
 - Exiting fish/Ubuntu returns you to your normal Termux shell (sessions are
   child processes, never `exec`-replaced)
 
-## The `avid` hub
+## The `kiya` hub
 
 ```bash
-avid                    # interactive main menu
-avid ubuntu             # Ubuntu management menu
-avid ubuntu shell       # enter Ubuntu
-avid ubuntu info        # container status + size
-avid ubuntu patch       # patch / repair Ubuntu
-avid termux             # Termux tools menu
-avid ai                 # AI tools menu
-avid ai mimo            # install/repair MiMo Code
-avid ai claude          # install Claude Code
-avid ai gemini          # install Gemini CLI
-avid ai aider           # install Aider
-avid ai opencode        # install/repair OpenCode
-avid ai codex           # install Codex — OpenAI GPT CLI
-avid ai status          # presence of every AI CLI in Ubuntu
-avid ai all             # install all of the above
-avid dev                # developer pack inside Ubuntu
-avid cyber              # authorised security-lab menu
-avid cyber recon        # recon pack
-avid cyber health       # check installed security tools
-avid health             # full system doctor
-avid web                # local web dashboard
-avid backup             # back up config + bashrc
-avid config             # edit the config file
-avid logs               # view logs
-avid version            # print version
-avid help               # full command list
+kiya                    # interactive main menu
+kiya ubuntu             # Ubuntu management menu
+kiya ubuntu shell       # enter Ubuntu
+kiya ubuntu info        # container status + size
+kiya ubuntu patch       # patch / repair Ubuntu
+kiya termux             # Termux tools menu
+kiya ai                 # AI tools menu
+kiya ai mimo            # install/repair MiMo Code
+kiya ai claude          # install Claude Code
+kiya ai gemini          # install Gemini CLI
+kiya ai aider           # install Aider
+kiya ai opencode        # install/repair OpenCode
+kiya ai codex           # install Codex — OpenAI GPT CLI
+kiya ai status          # presence of every AI CLI in Ubuntu
+kiya ai all             # install all of the above
+kiya dev                # developer pack inside Ubuntu
+kiya cyber              # authorised security-lab menu
+kiya cyber recon        # recon pack
+kiya cyber health       # check installed security tools
+kiya health             # full system doctor
+kiya web                # local web dashboard
+kiya backup             # back up config + bashrc
+kiya config             # edit the config file
+kiya logs               # view logs
+kiya version            # print version
+kiya help               # full command list
 ```
 
-One-shot commands (`avid health`, `avid ubuntu info`, …) are scriptable.
+One-shot commands (`kiya health`, `kiya ubuntu info`, …) are scriptable.
 
 ---
 
 ## Configuration
 
-Config lives at `~/.termux-avid-kiya/config`, created from
+Config lives at `~/.termux-kiya/config`, created from
 [`config.example`](../config.example). Key settings:
 
 ```bash
@@ -174,27 +174,27 @@ Disable the launcher for a single shell with `export AK_NO_LAUNCHER=1`.
 ## AI provider API — your phone as a provider
 
 ```bash
-avid api
+kiya api
 # http://127.0.0.1:8766/v1  (OpenAI-compatible: /v1/models, /v1/chat/completions)
 ```
 
 The CLIs installed inside Ubuntu (Claude, OpenCode, Codex, Gemini, MiMo,
 Aider, Qwen, Copilot) become callable models, and direct models
 (`api:<model>`) go straight to other OpenAI-compatible APIs using the keys
-in `ai.env` (`avid ai providers` to edit). Full guide: [AI_PROVIDER.md](AI_PROVIDER.md)
+in `ai.env` (`kiya ai providers` to edit). Full guide: [AI_PROVIDER.md](AI_PROVIDER.md)
 
 ## Toolkit & phone agent
 
-- `avid toolkit` — programming + pentest tools in manual / AI / agent modes
-- `avid phone` — control this phone via Termux:API, with a natural-language
+- `kiya toolkit` — programming + pentest tools in manual / AI / agent modes
+- `kiya phone` — control this phone via Termux:API, with a natural-language
   agent loop that always asks for your confirmation. Guide: [PHONE_AGENT.md](PHONE_AGENT.md)
-- `avid voice agent` — talk to it: mic → offline Persian STT (Vosk) →
+- `kiya voice agent` — talk to it: mic → offline Persian STT (Vosk) →
   agent → spoken reply. Full 0→100 phone-access roadmap: [ROADMAP_FA.md](ROADMAP_FA.md)
 
 ## Web dashboard
 
 ```bash
-avid web
+kiya web
 # http://127.0.0.1:8765
 ```
 
@@ -205,7 +205,7 @@ executes anything from the browser. Details: [web/README.md](../web/README.md)
 ## Health check (doctor)
 
 ```bash
-avid health
+kiya health
 ```
 
 Reports `OK / WARN / FAIL` for required commands, config, the bashrc hook,
@@ -214,9 +214,9 @@ Ubuntu/MiMo detection and free disk space — all filesystem-based, no slow
 
 ## Backups & logs
 
-- Backups: `~/.termux-avid-kiya/backups/`
-- Logs: `~/.termux-avid-kiya/logs/avid.log`
-- Installer/uninstaller backups: `~/.bashrc.pre-avid-<timestamp>`, `config.pre-avid-<timestamp>`
+- Backups: `~/.termux-kiya/backups/`
+- Logs: `~/.termux-kiya/logs/kiya.log`
+- Installer/uninstaller backups: `~/.bashrc.pre-kiya-<timestamp>`, `config.pre-kiya-<timestamp>`
 
 ## Update
 
@@ -244,13 +244,13 @@ typing `REMOVE`. It is always optional.
 `scripts/ubuntu-patch.sh` runs *inside* Ubuntu and:
 
 - `apt update` + base/development tools (gcc, make, cmake, python3, git, …)
-- permanent PATH fix in `/etc/profile.d/avid-launcher.sh` (+ fish hook)
+- permanent PATH fix in `/etc/profile.d/kiya-launcher.sh` (+ fish hook)
 - upgrades Node.js to 22 when the distro version is < 20 (MiMo/Claude/Gemini need it)
 - fish + Oh My Fish + batman (optional)
 - installs config-enabled AI CLIs (MiMo, OpenCode, Claude Code, Codex GPT, Gemini, Aider, Qwen, Copilot) and fixes their PATHs
 - prints a final verification table of everything installed
 
-Security packs (`avid cyber`) are for **your own systems, CTF/lab
+Security packs (`kiya cyber`) are for **your own systems, CTF/lab
 environments, or targets you explicitly have permission to test**. The menu
 asks you to type `AUTHORIZED` before running them.
 
@@ -259,10 +259,10 @@ asks you to type `AUTHORIZED` before running them.
 | Symptom | Fix |
 |---|---|
 | No startup menu | Ensure `AK_LAUNCHER_SHOWN`/`AK_NO_LAUNCHER` are unset, `AK_STARTUP_MENU="1"`, and you're in bash (from fish: `exec bash -i`) |
-| Ubuntu “not found” | Run `avid ubuntu info`; if absent use menu option 3 |
-| `mimo: command not found` | Run `avid ai mimo`, then inside Ubuntu check `which mimo` |
+| Ubuntu “not found” | Run `kiya ubuntu info`; if absent use menu option 3 |
+| `mimo: command not found` | Run `kiya ai mimo`, then inside Ubuntu check `which mimo` |
 | Misaligned banner | Use a Unicode terminal font, or set `AK_GRADIENT="0"` |
 | Arrow menu misbehaves | Set `AK_ARROW_MENU="0"` in config |
-| Restore my old bashrc | Copy back `~/.bashrc.pre-avid-*` |
+| Restore my old bashrc | Copy back `~/.bashrc.pre-kiya-*` |
 
 Full guide: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)

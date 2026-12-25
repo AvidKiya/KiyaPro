@@ -3,8 +3,8 @@
 #  Kiya Pro
 #  scripts/ubuntu-patch.sh · runs INSIDE Ubuntu (as root)
 #
-#  Copied to /root/.avid-launcher/ by lib/ubuntu.sh, then:
-#    proot-distro login ubuntu -- bash /root/.avid-launcher/ubuntu-patch.sh
+#  Copied to /root/.kiya/ by lib/ubuntu.sh, then:
+#    proot-distro login ubuntu -- bash /root/.kiya/ubuntu-patch.sh
 #
 #  Optional features are driven by env vars (set from Termux config):
 #    AK_INSTALL_MIMO=1  AK_INSTALL_OPENCODE=0  AK_INSTALL_CLAUDE=0
@@ -14,6 +14,18 @@
 # ─────────────────────────────────────────────────────────────
 set -u
 export DEBIAN_FRONTEND=noninteractive
+
+# v4.4.9 rename migration: /root/.avid-launcher -> /root/.kiya (runs once;
+# moves Vosk models, prompt files and ai.env — nothing re-downloaded)
+if [ -d /root/.avid-launcher ]; then
+  mkdir -p /root/.kiya
+  for _kf in /root/.avid-launcher/* /root/.avid-launcher/.[!.]*; do
+    [ -e "$_kf" ] || continue
+    mv "$_kf" /root/.kiya/ 2>/dev/null || true
+  done
+  rmdir /root/.avid-launcher 2>/dev/null || true
+fi
+
 
 FAILURES=0
 step() { printf '\n\x1b[36m▶ %s\x1b[0m\n' "$*"; }
@@ -85,35 +97,43 @@ locale-gen C.UTF-8 >/dev/null 2>&1 || warn "locale-gen failed (non-fatal)"
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
 
 # ── 2 · PATH patch (idempotent) ──────────────────────────────
-step "Applying PATH patch (/etc/profile.d/avid-launcher.sh)"
+step "Applying PATH patch (/etc/profile.d/kiya-launcher.sh)"
 mkdir -p /etc/profile.d /root/.config/fish/conf.d
-cat > /etc/profile.d/avid-launcher.sh <<'EOF'
-# >>> AVID_LAUNCHER_PATH >>>
+cat > /etc/profile.d/kiya-launcher.sh <<'EOF'
+# >>> KIYA_LAUNCHER_PATH >>>
 export PATH="/root/.mimocode/bin:/root/.opencode/bin:/root/.npm-global/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
 # Load user AI provider keys (OPENAI_API_KEY, OPENAI_BASE_URL, ...) if present
-if [ -f /root/.avid-launcher/ai.env ]; then
+if [ -f /root/.kiya/ai.env ]; then
   while IFS='=' read -r _ak_k _ak_v; do
     case "$_ak_k" in ''|'#'*|export\ *) continue ;; esac
     export "$_ak_k=$_ak_v"
-  done < /root/.avid-launcher/ai.env
+  done < /root/.kiya/ai.env
 fi
-# <<< AVID_LAUNCHER_PATH <<<
+# <<< KIYA_LAUNCHER_PATH <<<
 EOF
-chmod +x /etc/profile.d/avid-launcher.sh
+chmod +x /etc/profile.d/kiya-launcher.sh
+# v4.4.9 rename cleanup: old profile hook + old .bashrc block
+rm -f /etc/profile.d/avid-launcher.sh /root/.config/fish/conf.d/avid-launcher-path.fish 2>/dev/null || true
+if grep -Fxq '# >>> AVID_LAUNCHER_PATH >>>' /root/.bashrc 2>/dev/null; then
+  _tmp="$(mktemp)"
+  awk '$0=="# >>> AVID_LAUNCHER_PATH >>>"{skip=1;next} $0=="# <<< AVID_LAUNCHER_PATH <<<"{skip=0;next} !skip{print}' /root/.bashrc > "$_tmp" \
+    && cat "$_tmp" > /root/.bashrc
+  rm -f "$_tmp"
+fi
 touch /root/.bashrc
-grep -q 'AVID_LAUNCHER_PATH' /root/.bashrc 2>/dev/null || \
-  printf '\n# >>> AVID_LAUNCHER_PATH >>>\n[ -f /etc/profile.d/avid-launcher.sh ] && . /etc/profile.d/avid-launcher.sh\n# <<< AVID_LAUNCHER_PATH <<<\n' >> /root/.bashrc
-cat > /root/.config/fish/conf.d/avid-launcher-path.fish <<'EOF'
-# >>> AVID_LAUNCHER_PATH >>>
+grep -q 'KIYA_LAUNCHER_PATH' /root/.bashrc 2>/dev/null || \
+  printf '\n# >>> KIYA_LAUNCHER_PATH >>>\n[ -f /etc/profile.d/kiya-launcher.sh ] && . /etc/profile.d/kiya-launcher.sh\n# <<< KIYA_LAUNCHER_PATH <<<\n' >> /root/.bashrc
+cat > /root/.config/fish/conf.d/kiya-launcher-path.fish <<'EOF'
+# >>> KIYA_LAUNCHER_PATH >>>
 set -gx PATH /root/.mimocode/bin /root/.opencode/bin /root/.npm-global/bin /root/.local/bin /usr/local/sbin /usr/local/bin /usr/sbin /usr/bin /sbin /bin $PATH
 set -gx LANG C.UTF-8
 set -gx LC_ALL C.UTF-8
-# <<< AVID_LAUNCHER_PATH <<<
+# <<< KIYA_LAUNCHER_PATH <<<
 EOF
 # shellcheck disable=SC1091
-. /etc/profile.d/avid-launcher.sh
+. /etc/profile.d/kiya-launcher.sh
 
 # ── 3 · Node.js ≥ 20 (required by MiMo / Claude / Gemini) ───
 step "Checking Node.js version"
@@ -229,7 +249,7 @@ if [ "${AK_INSTALL_OPENCODE:-0}" = "1" ]; then
 fi
 
 # OpenAI-compatible provider for OpenCode from ai.env (only if no config yet)
-if have opencode && [ -f /root/.avid-launcher/ai.env ] && [ ! -f /root/.config/opencode/opencode.json ]; then
+if have opencode && [ -f /root/.kiya/ai.env ] && [ ! -f /root/.config/opencode/opencode.json ]; then
   mkdir -p /root/.config/opencode
   cat > /root/.config/opencode/opencode.json <<'EOF_JSON'
 {

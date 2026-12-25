@@ -5,7 +5,7 @@
 1. 🐧 **Termux** — محیط خود Termux (با fish و تم batman اگر فعال باشد)
 2. ☣️ **Ubuntu** — یک شل واقعی اوبونتو داخل گوشی با `proot-distro`
 3. ⚙️ **Ubuntu installer / patcher** — نصب اوبونتو + ابزارهای توسعه + فیکس PATH + ابزارهای AI
-4. 🧰 **Avid Hub** — هاب مدیریتی کامل با دستور `avid`
+4. 🧰 **Kiya Hub** — هاب مدیریتی کامل با دستور `kiya`
 5. 🚪 **Normal Termux** — bash معمولی بدون منو
 
 ---
@@ -22,9 +22,9 @@
 این رفتار با `AK_SHOW_SPLASH="0"` خاموش و با `AK_SPLASH_PAUSE="1"` متوقف‌شدنی (تا فشردن Enter) می‌شود. پیش‌نمایش در هر زمان:
 
 ```bash
-avid logos           # فقط دو لوگو
-avid splash termux   # اسپلش ترموکس + مشخصات
-avid splash ubuntu   # اسپلش اوبونتو + مشخصات
+kiya logos           # فقط دو لوگو
+kiya splash termux   # اسپلش ترموکس + مشخصات
+kiya splash ubuntu   # اسپلش اوبونتو + مشخصات
 ```
 
 ## نصب
@@ -64,12 +64,12 @@ bash install.sh --help
 برخلاف نسخه‌ی قبلی، این installer فایل `~/.bashrc` شما را **از صفر بازنویسی نمی‌کند**. فقط یک بلوک مشخص‌شده اضافه می‌کند:
 
 ```bash
-# >>> AVID_KIYA_LAUNCHER >>>
+# >>> KIYA_LAUNCHER >>>
 ...
-# <<< AVID_KIYA_LAUNCHER <<<
+# <<< KIYA_LAUNCHER <<<
 ```
 
-قبل از هر تغییر هم یک بکاپ با اسم `~/.bashrc.pre-avid-YYYYMMDD-HHMMSS` گرفته می‌شود. اجرای installer به‌صورت مکرر کاملاً بی‌خطر است (idempotent).
+قبل از هر تغییر هم یک بکاپ با اسم `~/.bashrc.pre-kiya-YYYYMMDD-HHMMSS` گرفته می‌شود. اجرای installer به‌صورت مکرر کاملاً بی‌خطر است (idempotent).
 
 ---
 
@@ -92,44 +92,44 @@ bash install.sh --help
 - با `AK_MENU_TIMEOUT` می‌توانید شمارش معکوس بگذارید؛ هر کلیدی بزنید منو می‌ماند، وگرنه اکشن پیش‌فرض اجرا می‌شود
 - خروج از fish یا اوبونتو شما را به همان شل Termux برمی‌گرداند (سشن‌ها child process‌اند، نه `exec`)
 
-## دستور `avid` — هاب مدیریتی
+## دستور `kiya` — هاب مدیریتی
 
 ```bash
-avid                    # منوی اصلی تعاملی
-avid ubuntu             # مدیریت اوبونتو
-avid ubuntu shell       # ورود به اوبونتو
-avid ubuntu info        # وضعیت و حجم کانتینر
-avid ubuntu patch       # پچ/تعمیر اوبونتو
-avid termux             # ابزارهای Termux
-avid ai                 # ابزارهای هوش مصنوعی
-avid ai mimo            # نصب/تعمیر MiMo Code
-avid ai claude          # نصب Claude Code
-avid ai gemini          # نصب Gemini CLI
-avid ai aider           # نصب Aider
-avid ai opencode        # نصب/تعمیر OpenCode
-avid ai codex           # نصب Codex — OpenAI GPT CLI
-avid ai status          # وضعیت همه‌ی AI CLIها داخل Ubuntu
-avid ai all             # نصب همه
-avid dev                # پک توسعه داخل اوبونتو
-avid cyber              # منوی آزمایشگاه امنیت (مجاز)
-avid cyber recon        # پک Recon
-avid cyber health       # چک کردن ابزارهای امنیتی نصب‌شده
-avid health             # گزارش سلامت کامل سیستم (doctor)
-avid web                # وب‌داشبورد محلی
-avid backup             # بکاپ گرفتن از کانفیگ و bashrc
-avid config             # ویرایش فایل کانفیگ
-avid logs               # دیدن لاگ‌ها
-avid version            # نسخه
-avid help               # راهنمای دستورات
+kiya                    # منوی اصلی تعاملی
+kiya ubuntu             # مدیریت اوبونتو
+kiya ubuntu shell       # ورود به اوبونتو
+kiya ubuntu info        # وضعیت و حجم کانتینر
+kiya ubuntu patch       # پچ/تعمیر اوبونتو
+kiya termux             # ابزارهای Termux
+kiya ai                 # ابزارهای هوش مصنوعی
+kiya ai mimo            # نصب/تعمیر MiMo Code
+kiya ai claude          # نصب Claude Code
+kiya ai gemini          # نصب Gemini CLI
+kiya ai aider           # نصب Aider
+kiya ai opencode        # نصب/تعمیر OpenCode
+kiya ai codex           # نصب Codex — OpenAI GPT CLI
+kiya ai status          # وضعیت همه‌ی AI CLIها داخل Ubuntu
+kiya ai all             # نصب همه
+kiya dev                # پک توسعه داخل اوبونتو
+kiya cyber              # منوی آزمایشگاه امنیت (مجاز)
+kiya cyber recon        # پک Recon
+kiya cyber health       # چک کردن ابزارهای امنیتی نصب‌شده
+kiya health             # گزارش سلامت کامل سیستم (doctor)
+kiya web                # وب‌داشبورد محلی
+kiya backup             # بکاپ گرفتن از کانفیگ و bashrc
+kiya config             # ویرایش فایل کانفیگ
+kiya logs               # دیدن لاگ‌ها
+kiya version            # نسخه
+kiya help               # راهنمای دستورات
 ```
 
-دستورات تک‌مرحله‌ای مثل `avid health` و `avid ubuntu info` قابل استفاده در اسکریپت هم هستند.
+دستورات تک‌مرحله‌ای مثل `kiya health` و `kiya ubuntu info` قابل استفاده در اسکریپت هم هستند.
 
 ---
 
 ## کانفیگ
 
-فایل کانفیگ در `~/.termux-avid-kiya/config` قرار دارد و installer آن را از روی [`config.example`](../config.example) می‌سازد. مهم‌ترین تنظیمات:
+فایل کانفیگ در `~/.termux-kiya/config` قرار دارد و installer آن را از روی [`config.example`](../config.example) می‌سازد. مهم‌ترین تنظیمات:
 
 ```bash
 AK_NAME="Kiya Pro"              # نام نمایشی در بنرها
@@ -167,22 +167,22 @@ export AK_NO_LAUNCHER=1
 ## پروایدر API — گوشی به‌عنوان سرور AI
 
 ```bash
-avid api
+kiya api
 # http://127.0.0.1:8766/v1  (OpenAI-compatible: /v1/models و /v1/chat/completions)
 ```
 
-CLIهای نصب‌شده داخل Ubuntu (Claude، OpenCode، Codex، Gemini، MiMo، Aider، Qwen، Copilot) از این API قابل صدا زدن می‌شوند و مدل‌های مستقیم (`api:<model>`) با کلیدهای فایل `ai.env` به APIهای دیگر (OpenAI/OpenRouter/...) وصل می‌شوند. ویرایش کلیدها: `avid ai providers`. راهنمای کامل: [AI_PROVIDER.md](AI_PROVIDER.md)
+CLIهای نصب‌شده داخل Ubuntu (Claude، OpenCode، Codex، Gemini، MiMo، Aider، Qwen، Copilot) از این API قابل صدا زدن می‌شوند و مدل‌های مستقیم (`api:<model>`) با کلیدهای فایل `ai.env` به APIهای دیگر (OpenAI/OpenRouter/...) وصل می‌شوند. ویرایش کلیدها: `kiya ai providers`. راهنمای کامل: [AI_PROVIDER.md](AI_PROVIDER.md)
 
 ## Toolkit و ایجنت موبایل
 
-- `avid toolkit` — ابزار برنامه‌نویسی و تست نفوذ در سه حالت دستی / AI / ایجنت
-- `avid phone` — کنترل گوشی با Termux:API؛ حالت ایجنت با زبان طبیعی و تأیید شما برای هر اکشن. راهنما: [PHONE_AGENT.md](PHONE_AGENT.md)
-- `avid voice agent` — 🎙️ با صدا حرف بزن؛ ایجنت انجام می‌دهد و جواب را هم با صدا می‌خواند (Vosk آفلاین فارسی). نقشه‌ی راه کامل دسترسی گوشی: [ROADMAP_FA.md](ROADMAP_FA.md)
+- `kiya toolkit` — ابزار برنامه‌نویسی و تست نفوذ در سه حالت دستی / AI / ایجنت
+- `kiya phone` — کنترل گوشی با Termux:API؛ حالت ایجنت با زبان طبیعی و تأیید شما برای هر اکشن. راهنما: [PHONE_AGENT.md](PHONE_AGENT.md)
+- `kiya voice agent` — 🎙️ با صدا حرف بزن؛ ایجنت انجام می‌دهد و جواب را هم با صدا می‌خواند (Vosk آفلاین فارسی). نقشه‌ی راه کامل دسترسی گوشی: [ROADMAP_FA.md](ROADMAP_FA.md)
 
 ## وب‌داشبورد
 
 ```bash
-avid web
+kiya web
 # http://127.0.0.1:8765
 ```
 
@@ -191,16 +191,16 @@ avid web
 ## سلامت سیستم (Doctor)
 
 ```bash
-avid health
+kiya health
 ```
 
 مواردی مثل وجود دستورات لازم (`pkg`، `proot-distro`، `curl`)، فایل کانفیگ، بلوک bashrc، نصب بودن اوبونتو و MiMo، و فضای خالی دیسک را با علامت‌های `OK / WARN / FAIL` گزارش می‌کند.
 
 ## بکاپ و لاگ
 
-- بکاپ‌ها در `~/.termux-avid-kiya/backups/`
-- لاگ‌ها در `~/.termux-avid-kiya/logs/avid.log`
-- بکاپ‌های خودکار installer/uninstaller برای `~/.bashrc` و کانفیگ با پسوند `.pre-avid-تاریخ`
+- بکاپ‌ها در `~/.termux-kiya/backups/`
+- لاگ‌ها در `~/.termux-kiya/logs/kiya.log`
+- بکاپ‌های خودکار installer/uninstaller برای `~/.bashrc` و کانفیگ با پسوند `.pre-kiya-تاریخ`
 
 ## به‌روزرسانی
 
@@ -227,23 +227,23 @@ bash uninstall.sh --purge --remove-ubuntu
 پچر (`scripts/ubuntu-patch.sh`) داخل خود اوبونتو اجرا می‌شود و این کارها را می‌کند:
 
 - `apt update` و نصب ابزارهای پایه و توسعه (gcc، make، cmake، python3، git و…)
-- فیکس دائمی PATH در `/etc/profile.d/avid-launcher.sh` و هوک fish
+- فیکس دائمی PATH در `/etc/profile.d/kiya-launcher.sh` و هوک fish
 - به‌روزرسانی Node.js به نسخه‌ی ۲۲ اگر نسخه‌ی فعلی زیر ۲۰ باشد (نیاز MiMo/Claude/Gemini)
 - fish + Oh My Fish + تم batman (اختیاری)
 - نصب CLIهای هوش مصنوعی فعال در کانفیگ — MiMo، OpenCode، Claude Code، Codex (OpenAI GPT)، Gemini، Aider، Qwen و GitHub Copilot — و فیکس PATH و لینک کردن `mimo`/`opencode` در صورت نیاز
 - جدول تأیید نهایی از همه‌ی ابزارهای نصب‌شده
 
-پک‌های امنیتی (`avid cyber`) هم فقط روی سیستم‌های خودتان، محیط Lab/CTF یا اهدافی که **مجوز صریح** دارید استفاده کنید. قبل از هر پک از شما تایپ `AUTHORIZED` خواسته می‌شود.
+پک‌های امنیتی (`kiya cyber`) هم فقط روی سیستم‌های خودتان، محیط Lab/CTF یا اهدافی که **مجوز صریح** دارید استفاده کنید. قبل از هر پک از شما تایپ `AUTHORIZED` خواسته می‌شود.
 
 ## عیب‌یابی سریع
 
 | مشکل | راه‌حل |
 |---|---|
 | منوی استارتاپ نمی‌آید | `AK_NO_LAUNCHER` ست نشده باشد، `AK_STARTUP_MENU="1"` باشد، و داخل bash باشید نه fish (برای fish: `exec bash -i`) |
-| اوبونتو پیدا نمی‌شود | `avid ubuntu info` را بزنید؛ اگر نصب نیست گزینه‌ی ۳ منو |
-| دستور `mimo` پیدا نمی‌شود | `avid ai mimo` را بزنید و داخل اوبونتو `which mimo` بگیرید |
+| اوبونتو پیدا نمی‌شود | `kiya ubuntu info` را بزنید؛ اگر نصب نیست گزینه‌ی ۳ منو |
+| دستور `mimo` پیدا نمی‌شود | `kiya ai mimo` را بزنید و داخل اوبونتو `which mimo` بگیرید |
 | بنر به‌هم‌ریخته است | فونت ترمینال را یونیکد کنید؛ یا `AK_GRADIENT="0"` |
 | منوی جهت‌دار اذیت می‌کند | در کانفیگ `AK_ARROW_MENU="0"` |
-| می‌خواهم bashrc قبلی‌ام برگردد | فایل `~/.bashrc.pre-avid-*` را جایگزین کنید |
+| می‌خواهم bashrc قبلی‌ام برگردد | فایل `~/.bashrc.pre-kiya-*` را جایگزین کنید |
 
 راهنمای کامل‌تر: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)

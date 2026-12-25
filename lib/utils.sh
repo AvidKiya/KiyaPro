@@ -32,7 +32,7 @@ ak_log() {
   line="[$(ak_now)] [$level] $*"
   if [ -n "${AK_LOG_DIR:-}" ]; then
     mkdir -p "$AK_LOG_DIR" 2>/dev/null || true
-    printf '%s\n' "$line" >> "$AK_LOG_DIR/avid.log" 2>/dev/null || true
+    printf '%s\n' "$line" >> "$AK_LOG_DIR/kiya.log" 2>/dev/null || true
   fi
   case "$level" in
     ERROR) printf '%s\n' "$line" >&2 ;;

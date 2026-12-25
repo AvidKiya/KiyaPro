@@ -7,20 +7,21 @@
 #    curl -fsSL https://raw.githubusercontent.com/AvidKiya/KiyaPro/main/install-remote.sh | bash
 #
 #  Environment overrides:
-#    AVID_REPO=owner/repo     (default: AvidKiya/KiyaPro)
-#    AVID_BRANCH=main         (default: main)
-#    AVID_SRC=$HOME/path      (where to keep the source clone)
-#    AVID_SETUP=0             (install files only, skip the full setup)
+#    KIYA_REPO=owner/repo     (default: AvidKiya/KiyaPro)
+#    KIYA_BRANCH=main         (default: main)
+#    KIYA_SRC=$HOME/path      (where to keep the source clone)
+#    KIYA_SETUP=0             (install files only, skip the full setup)
+#    (pre-4.4.9 AVID_REPO / AVID_BRANCH / AVID_SRC / AVID_SETUP names still work)
 #  Any extra args are forwarded to install.sh (e.g. --ai-all).
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
-REPO="${AVID_REPO:-AvidKiya/KiyaPro}"
-BRANCH="${AVID_BRANCH:-main}"
-DEST="${AVID_SRC:-$HOME/KiyaPro}"
+REPO="${KIYA_REPO:-${AVID_REPO:-AvidKiya/KiyaPro}}"
+BRANCH="${KIYA_BRANCH:-${AVID_BRANCH:-main}}"
+DEST="${KIYA_SRC:-${AVID_SRC:-$HOME/KiyaPro}}"
 case "$DEST" in
   ""|"/"|"."|".."|"$HOME")
-    printf 'Refusing unsafe AVID_SRC: %s\n' "$DEST" >&2; exit 1 ;;
+    printf 'Refusing unsafe KIYA_SRC/AVID_SRC: %s\n' "$DEST" >&2; exit 1 ;;
 esac
 
 if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
@@ -52,7 +53,7 @@ printf 'Source kept at: %s\n' "$DEST"
 cd "$DEST"
 rm -rf "$TMP"
 trap - EXIT
-if [ "${AVID_SETUP:-1}" = "1" ]; then
+if [ "${KIYA_SETUP:-${AVID_SETUP:-1}}" = "1" ]; then
   exec bash install.sh --full --yes "$@"
 else
   exec bash install.sh --yes "$@"
