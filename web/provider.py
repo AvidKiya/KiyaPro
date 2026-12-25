@@ -219,7 +219,7 @@ class ApiError(Exception):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "KiyaProvider/4.4.9"
+    server_version = "KiyaProvider/4.4.10"
 
     # -- helpers -------------------------------------------------
     def _json(self, code: int, obj: dict) -> None:

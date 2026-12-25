@@ -68,10 +68,20 @@ run_bounded() {
 }
 pipx_try() {
   have pipx || apt_try pipx
-  run_bounded 600 "pipx $1" pipx install "$1" </dev/null || \
-    { warn "pipx $1: retrying via PyPI mirror (aliyun)"; \
-      run_bounded 600 "pipx $1 (mirror)" pipx install "$1" --pip-args="-i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com" </dev/null || \
-        warn "pipx install $1 failed/timed out (all routes)"; }
+  export PATH="$HOME/.local/bin:$PATH"
+  if ! have "$1"; then
+    run_bounded 600 "pipx $1" pipx install "$1" </dev/null || \
+      { warn "pipx $1: retrying via PyPI mirror (aliyun)"; \
+        run_bounded 600 "pipx $1 (mirror)" pipx install "$1" --pip-args="-i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com" </dev/null || true; }
+  fi
+  if ! have "$1"; then
+    # stale/half-finished venv: pipx exits 0 ("already installed") with no binary
+    warn "pipx $1: binary missing after install — forcing reinstall"
+    run_bounded 120 "pipx $1 (cleanup)" pipx uninstall "$1" </dev/null || true
+    run_bounded 600 "pipx $1 (force)" pipx install --force "$1" </dev/null || \
+      run_bounded 600 "pipx $1 (force mirror)" pipx install --force "$1" --pip-args="-i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com" </dev/null || true
+  fi
+  have "$1" || warn "pipx install $1 failed/timed out (all routes)"
 }
 
 pack_essential() {

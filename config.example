@@ -16,6 +16,11 @@ AK_UBUNTU_DISTRO="ubuntu"
 # Show the startup launcher menu on every new shell (1/0)
 AK_STARTUP_MENU="1"
 
+# Open the full Kiya hub directly at shell start instead of the classic
+# launcher menu (1/0). When your shell is fish, the hub opens once per
+# Termux session either way (see conf.d/kiya-launcher.fish).
+AK_STARTUP_HUB="0"
+
 # Auto-run default action after N seconds of no keypress (0 = wait forever)
 # Values: termux | ubuntu | plain
 AK_MENU_TIMEOUT="0"

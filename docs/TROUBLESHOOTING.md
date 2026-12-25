@@ -69,6 +69,26 @@ only `avid`, close and reopen Termux (or run `exec bash -i`) so
 the refreshed `~/.bashrc` block and PATH take effect. Quick
 check: `ls ~/.termux-kiya/bin/kiya && hash -r`.
 
+## Kiya does not open by itself when Termux starts
+
+Both shells can auto-open Kiya — no typing needed:
+
+- **fish:** the installer writes
+  `~/.config/fish/conf.d/kiya-launcher.fish`, which opens the hub
+  once per Termux session. (It replaced the old hook that
+  `exec bash -i`'d into a shell where the menu never showed.)
+  If your `~/.bashrc` ends with a manual `fish` line *before* our
+  marked block, removing that line is cleaner — the bash menu's
+  Termux option already drops into fish when
+  `AK_AUTO_FISH_AFTER_TERMUX=1` — but the hub opens either way.
+  Your own `.bashrc` lines (screenfetch, weather, figlet…)
+  can stay.
+- **bash:** the marked `~/.bashrc` block shows the classic
+  launcher menu on every interactive shell. For the full hub
+  instead, set `AK_STARTUP_HUB="1"` in `~/.termux-kiya/config`.
+
+`AK_STARTUP_MENU=0` in config disables both auto-open paths.
+
 ## Voice says ready but English commands fail
 
 Before 4.4.8 the voice pack could print "ready (fa + en models)"

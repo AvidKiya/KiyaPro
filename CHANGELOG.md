@@ -3,6 +3,30 @@
 All notable changes to Kiya Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.10] — 2026-12-25
+
+### Fixed
+- **Aider (and pipx tools) could report "done" while no binary
+  existed:** a stale/half-finished pipx venv makes
+  `pipx install` exit 0 with "already installed" (found on a
+  real device after the 4.4.9 rename: `[✓] Aider (pipx) done`
+  followed by `[ ] aider not installed` in verification, while
+  Gemini/Qwen/Copilot installed fine). The patch and packs now
+  verify the binary afterwards, clear the stale venv and
+  force-reinstall before reporting.
+- **npm self-update engine failure** on Node 22.22.1 (npm@latest
+  needs ^22.22.2): falls back to npm@11; a remaining failure is
+  labelled non-fatal (the installed npm still works).
+
+### Added
+- **Kiya opens by itself at Termux start.** The fish hook
+  (`conf.d/kiya-launcher.fish`) now runs the hub once per
+  session instead of exec-ing a bash whose launcher never
+  showed (a manual trailing `fish` line in `~/.bashrc` used to
+  bypass the startup menu entirely). For bash, set
+  `AK_STARTUP_HUB="1"` in config to open the full hub instead
+  of the classic menu. `AK_STARTUP_MENU=0` disables both.
+
 ## [4.4.9] — 2026-12-25
 
 ### Changed
