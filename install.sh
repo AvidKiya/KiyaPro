@@ -184,6 +184,10 @@ if [ "$WITH_FISH" = "1" ] && command -v fish >/dev/null 2>&1 && [ "$DRY_RUN" = "
   # Bounded + non-interactive (see ubuntu-patch.sh): a stalled network
   # must skip this cosmetic step, never hang the installer.
   run_bounded 120 "Oh My Fish (Termux)" fish -c 'type -q omf; or curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' </dev/null || warn "Oh My Fish install failed/timed out (fish itself is fine)"
+  if ! fish -c 'type -q omf' </dev/null 2>/dev/null; then
+    warn "Oh My Fish (Termux): primary source failed — trying github.com fallback"
+    run_bounded 120 "Oh My Fish fallback (Termux)" fish -c 'type -q omf; or curl -fsSL --connect-timeout 10 --max-time 30 https://github.com/oh-my-fish/oh-my-fish/raw/master/bin/install | fish' </dev/null || warn "Oh My Fish install failed/timed out on both routes (fish itself is fine)"
+  fi
   run_bounded 90 "batman theme (Termux)" fish -c 'omf install batman' </dev/null || true
   if timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1; then
     ok "batman theme active ✓"

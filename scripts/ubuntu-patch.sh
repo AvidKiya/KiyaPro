@@ -122,12 +122,20 @@ have node && NODE_MAJOR="$(node -v 2>/dev/null | sed 's/^v//' | cut -d. -f1)"
 if [ -z "$NODE_MAJOR" ] || [ "$NODE_MAJOR" -lt 20 ] 2>/dev/null; then
   warn "Node.js ${NODE_MAJOR:-missing} is too old — installing Node 22 (NodeSource)"
   if have curl; then
-    curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null 2>&1 || \
+    run_bounded 300 "NodeSource setup" bash -c 'curl -fsSL --connect-timeout 10 --max-time 120 https://deb.nodesource.com/setup_22.x | bash -s' </dev/null || \
       warn "NodeSource setup failed — falling back to distro nodejs"
   fi
   apt_try nodejs npm
 else
   ok "Node.js $(node -v) is new enough"
+fi
+# Node alone is not enough: npm must exist INSIDE Ubuntu too.
+# (proot PATH can leak Termux's node binary, whose npm symlink then
+# resolves into the Ubuntu rootfs and is broken — every npm-based
+# AI installer would fail. Install it via apt as the fallback route.)
+if ! have npm; then
+  warn "npm not found inside Ubuntu — installing nodejs+npm via apt"
+  apt_try nodejs npm
 fi
 have npm && run_bounded 300 "npm self-update" npm install -g npm@latest </dev/null || true
 
@@ -146,8 +154,12 @@ if [ "${AK_INSTALL_FISH_OMF:-1}" = "1" ]; then
     # the whole setup when GitHub/the network stalls. On timeout it
     # is skipped (warn/true) and the patch continues with the AI tools.
     if ! fish -c 'type -q omf' </dev/null 2>/dev/null; then
-      run_bounded 90 "Oh My Fish" bash -c 'curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' </dev/null || \
-        warn "Oh My Fish install failed/timed out (fish itself is installed)"
+      run_bounded 90 "Oh My Fish" bash -c 'curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' </dev/null || true
+      if ! fish -c 'type -q omf' </dev/null 2>/dev/null; then
+        warn "Oh My Fish: primary source failed — trying github.com fallback"
+        run_bounded 90 "Oh My Fish (fallback)" bash -c 'curl -fsSL --connect-timeout 10 --max-time 30 https://github.com/oh-my-fish/oh-my-fish/raw/master/bin/install | fish' </dev/null || \
+          warn "Oh My Fish install failed/timed out on both routes (fish itself is installed)"
+      fi
     fi
     run_bounded 90 "batman theme" fish -c 'omf install batman' </dev/null || true
     if timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1; then
@@ -180,7 +192,15 @@ fix_opencode_path() {
 ai_npm_install() {
   [ "$1" = "1" ] || return 0
   step "$4"
-  run_bounded 600 "$4" npm install -g "$2" </dev/null || err "$4 install failed/timed out (npm: $2)"
+  if ! have npm; then
+    warn "npm missing inside Ubuntu — installing via apt first"
+    apt_try nodejs npm
+  fi
+  if ! run_bounded 600 "$4" npm install -g "$2" </dev/null; then
+    warn "$4: primary npm registry failed — retrying via mirror (npmmirror)"
+    run_bounded 300 "$4 (mirror)" npm install -g "$2" --registry https://registry.npmmirror.com </dev/null || \
+      err "$4 install failed/timed out on all routes (npm: $2)"
+  fi
   have "$3" && ok "$3 → $(command -v "$3")" || warn "$3 not on PATH yet"
 }
 
@@ -240,7 +260,10 @@ if [ "${AK_INSTALL_AIDER:-0}" = "1" ]; then
   step "Aider"
   have pipx || apt_try pipx
   run_bounded 600 "Aider (pipx)" pipx install aider-chat </dev/null || run_bounded 600 "Aider upgrade (pipx)" pipx upgrade aider-chat </dev/null || \
-    { run_bounded 600 "Aider (pip)" pip install --user --break-system-packages aider-chat </dev/null || err "Aider install failed/timed out"; }
+  run_bounded 600 "Aider (pip)" pip install --user --break-system-packages aider-chat </dev/null || \
+    { warn "Aider: direct PyPI failed — retrying via mirror (aliyun)"; \
+      run_bounded 600 "Aider (pip mirror)" pip install --user --break-system-packages -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com aider-chat </dev/null || \
+        err "Aider install failed/timed out (all routes)"; }
   export PATH="$HOME/.local/bin:$PATH"
   have aider && ok "aider → $(command -v aider)"
 fi

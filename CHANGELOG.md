@@ -3,6 +3,33 @@
 All notable changes to Avid Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.7] — 2026-12-25
+
+### Fixed
+- **npm did not exist inside Ubuntu (found from a real device's
+  verification table: `npm → not installed`, while `node` resolved
+  to Termux's binary leaked through proot's PATH).** The patch
+  checked Node ≥ 20 and stopped there; every npm-based AI installer
+  (Gemini/Qwen/Copilot/Claude/Codex) then failed. This hit fresh
+  installs too — nothing in the base apt list provided npm. The
+  patch now ensures npm inside Ubuntu via apt (`apt_try nodejs npm`)
+  whenever `have npm` fails, both after the Node check and again
+  inside `ai_npm_install` before installing.
+- **Fallback routes everywhere (nothing is silently skipped):**
+  when a primary download/install fails, an automatic second route
+  is tried before giving up — npm registry → npmmirror mirror;
+  Aider/pipx tools → PyPI mirror (aliyun); Oh My Fish →
+  `raw.githubusercontent.com` then the `github.com/.../raw/...`
+  URL (the exact form that works on networks where only one host
+  is reachable) on both Termux and Ubuntu sides; Vosk model
+  downloads retry once; the NodeSource setup itself is now
+  run_bounded-visible instead of silent. Failures after all routes
+  still land in the patch verification table as `[ ] not
+  installed`, and `avid setup` remains resumable.
+- Note: `mode=free` still intentionally skips the paid/subscription
+  CLIs (MiMo, Claude Code, Codex). `avid setup all` installs every
+  AI CLI for a fully-loaded fresh device.
+
 ## [4.4.6] — 2026-12-25
 
 ### Changed
