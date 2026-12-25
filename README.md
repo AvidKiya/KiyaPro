@@ -1,10 +1,10 @@
 # Kiya Pro 🚀
 
-![version](https://img.shields.io/badge/version-4.4.8-7c3aed) ![license](https://img.shields.io/badge/license-MIT-06b6d4) ![platform](https://img.shields.io/badge/Termux%20%7C%20Android-environment) ![shell](https://img.shields.io/badge/bash-5.x-lightgrey) ![tests](https://img.shields.io/badge/tests-68%20passing-brightgreen)
+![version](https://img.shields.io/badge/version-4.4.9-7c3aed) ![license](https://img.shields.io/badge/license-MIT-06b6d4) ![platform](https://img.shields.io/badge/Termux%20%7C%20Android-environment) ![shell](https://img.shields.io/badge/bash-5.x-lightgrey) ![tests](https://img.shields.io/badge/tests-68%20passing-brightgreen)
 
 **فارسی:** لانچر استارتاپ حرفه‌ای برای Termux — موقع باز شدن هر سشن، بین **Termux**، **اوبونتو واقعی (proot-distro)**، نصب‌کننده‌ی اوبونتو و هاب مدیریتی کامل انتخاب می‌کنید. نسخه‌ی بازنویسی‌شده و ماژولار پروژه‌ی [AvidKiya/Termux-Ubuntu-Launcher](https://github.com/AvidKiya/Termux-Ubuntu-Launcher) با رابط کاربری تمیز، منوی جهت‌دار (↑↓)، نصب امن و بدون تخریب، تست خودکار و مستندات دوزبانه.
 
-**English:** A professional startup launcher for Termux. On every new shell choose **Termux**, a real **Ubuntu (proot-distro)** session, the Ubuntu installer/patcher, or the full `avid` management hub — with a clean responsive UI, arrow-key menus, a non-destructive idempotent installer, automated tests and bilingual docs.
+**English:** A professional startup launcher for Termux. On every new shell choose **Termux**, a real **Ubuntu (proot-distro)** session, the Ubuntu installer/patcher, or the full `kiya` management hub — with a clean responsive UI, arrow-key menus, a non-destructive idempotent installer, automated tests and bilingual docs.
 
 ```text
 ┌═════════════════════════════════┐  ┌═════════════════════════════════┐
@@ -28,7 +28,7 @@
   ▸ 🐧 Termux
     ☣️ Ubuntu
     ⚙️ Ubuntu installer / patcher
-    🧰 Avid Hub — full manager
+    🧰 Kiya Hub — full manager
     🚪 Normal Termux (plain bash)
 ```
 
@@ -50,7 +50,7 @@ curl -fsSL https://raw.githubusercontent.com/AvidKiya/KiyaPro/main/install-remot
 ```
 
 همین یک دستور: دانلود از گیت‌هاب → نصب → **راه‌اندازی کامل** (اوبونتو + پچ + AIهای رایگان‌اول + پک صوتی فارسی + ابزارهای پایه).
-بعد از کلون هم کافی است: `bash setup.sh` — یا هر وقت: `avid setup`
+بعد از کلون هم کافی است: `bash setup.sh` — یا هر وقت: `kiya setup`
 
 **English:** one command downloads, installs and fully sets up everything (Ubuntu, free-first AI CLIs, Persian voice pack, capability tools). See `docs/GITHUB_FA.md` to publish your own fork.
 
@@ -65,13 +65,13 @@ curl -fsSL https://raw.githubusercontent.com/AvidKiya/KiyaPro/main/install-remot
 | Claude Code | **[PAID]** | اشتراک Pro/API （لوکال با Ollama به‌صورت غیررسمی) |
 | Codex (GPT) | **[PAID]** | ChatGPT Plus/API （لوکال با `--oss` رایگان) |
 
-بج هزینه کنار همه AIها در منوی انتخاب نمایش داده می‌شود؛ کاتالوگ کامل: `avid ai free`
+بج هزینه کنار همه AIها در منوی انتخاب نمایش داده می‌شود؛ کاتالوگ کامل: `kiya ai free`
 
-**ایجنت توانمند:** هر کاری بگویید (`avid agent "…"` یا صوتی) — اگر ابزارش نباشد داخل اوبونتو دانلود و نصب می‌کند و ادامه می‌دهد (`lib/capabilities.sh`).
+**ایجنت توانمند:** هر کاری بگویید (`kiya agent "…"` یا صوتی) — اگر ابزارش نباشد داخل اوبونتو دانلود و نصب می‌کند و ادامه می‌دهد (`lib/capabilities.sh`).
 
-**استارتاپ Kiya Pro:** با باز شدن ترمکس، منوی کلاسیک Kiya Pro می‌آید و دستیار Kiya **داخل همان منو** فعال است — بگویید «Kiya» یا در منو کلید `t` را بزنید و تایپ کنید تا گوشی، اوبونتو، AIها و ابزارها را کنترل کند؛ `q` برگشت به ترمکس معمولی. صفحه دستیار کامل: `avid assistant` — خاموش‌کردن گوش‌دادن در منو: `AK_KIYA_ASSISTANT_HOME=0`.
+**استارتاپ Kiya Pro:** با باز شدن ترمکس، منوی کلاسیک Kiya Pro می‌آید و دستیار Kiya **داخل همان منو** فعال است — بگویید «Kiya» یا در منو کلید `t` را بزنید و تایپ کنید تا گوشی، اوبونتو، AIها و ابزارها را کنترل کند؛ `q` برگشت به ترمکس معمولی. صفحه دستیار کامل: `kiya assistant` — خاموش‌کردن گوش‌دادن در منو: `AK_KIYA_ASSISTANT_HOME=0`.
 
-**آپدیت خودکار:** هر بار ترمکس باز می‌شود، Kiya Pro ریپوی پروژه را چک می‌کند (حداکثر هر ۲۴ ساعت)؛ اگر نسخه جدیدتر بود نشان می‌دهد و می‌پرسد آپدیت شود یا نه — یا با `AK_UPDATE_AUTO=1` خودش آپدیت می‌کند. چک دستی هر وقت: `avid checkupdate`
+**آپدیت خودکار:** هر بار ترمکس باز می‌شود، Kiya Pro ریپوی پروژه را چک می‌کند (حداکثر هر ۲۴ ساعت)؛ اگر نسخه جدیدتر بود نشان می‌دهد و می‌پرسد آپدیت شود یا نه — یا با `AK_UPDATE_AUTO=1` خودش آپدیت می‌کند. چک دستی هر وقت: `kiya checkupdate`
 
 **نمایش فارسی در ترمکس:** ترمکس حروف فارسی را برعکس و جدا جدا نشان می‌دهد (چون موتور شکل‌دهی عربی ندارد) — Kiya Pro از نسخه ۴.۴ متن فارسی همه منوها و پیام‌ها را خودکار به فرم نمایشی درست تبدیل می‌کند تا خوانا دیده شوند. برای بهترین نتیجه یک فونت فارسی (مثل Vazirmatn) را در مسیر `~/.termux/font.ttf` بگذارید و ترمکس را باز کنید. خاموش‌کردن اصلاح: `AK_FA_RESHAPE=0`. زبان پیش‌فرض محیط و صدا فارسی است (`AK_UI_LANG=fa`، `AK_VOICE_LANG=fa`).
 
@@ -103,11 +103,11 @@ curl -fsSL https://raw.githubusercontent.com/AvidKiya/KiyaPro/main/install-remot
 - **منوی استارتاپ هوشمند** — بنر ریسپانسیو (وسط‌چین، گرادیان true-color)، پنل اطلاعات دستگاه (اندروید، رم، باتری، آپتایم، فضای دیسک)، منوی **↑↓ جهت‌دار** با fallback عددی خودکار، و شمارش معکوس اختیاری با لغو با هر کلید
 - **Ubuntu واقعی با proot-distro** — تشخیص نصب با چک فایل‌سیستم (بدون `login` کند در هر چک)، نصب/حذف/نصب‌مجدد با تأیید تایپی، bind اختیاری `~/` به `/root/termux-home`
 - **پچر ماژولار اوبونتو** (`scripts/ubuntu-patch.sh`) — اسکریپت داخل خود اوبونتو اجرا می‌شود (بدون quoting جهنمیِ رشته‌های تو‌در‌تو)، با چک‌لیست تأیید نهایی: Node.js ≥ 20، فیکس PATH دائمی، fish/OMF/batman، و ۸ CLI هوش مصنوعی انتخابی (MiMo ✔ پیش‌فرض، OpenCode، Claude Code، Codex (GPT)، Gemini، Aider، Qwen، Copilot)
-- **هاب `avid`** — مدیریت Termux، اوبونتو، ابزارهای AI، پک توسعه، پک‌های امنیت سایبری (فقط با تأیید AUTHORIZED)، بکاپ، لاگ و تنظیمات
-- **ایجنت صوتی** (`avid voice`) — 🎙️ حرف بزن: ضبط با میکروفون، تبدیل گفتار به متن آفلاین فارسی (Vosk) یا اندروید، اجرای ایجنت موبایل با تأیید تو، جواب صوتی با TTS
-- **CLI→API پروایدر** (`avid api`) — گوشی شما یک API شبیه OpenAI روی پورت ۸۷۶۶ می‌شود؛ مدل‌ها به CLIهای داخل Ubuntu یا مستقیم به APIهای دیگر (`api:<model>` با کلیدهای `ai.env`) روت می‌شوند — جزئیات: [docs/AI_PROVIDER.md](docs/AI_PROVIDER.md)
-- **Toolkit کامل** (`avid toolkit`) — ابزار برنامه‌نویسی و تست نفوذ در سه حالت: دستی (پک‌ها + helperهای nmap/dig/curl/SSL با اعتبارسنجی ورودی)، AI (تسک آزاد با CLIهای headless) و ایجنت خودکار در `/root/agent-workspace`
-- **ایجنت موبایل** (`avid phone`) — کنترل گوشی با زبان طبیعی از طریق Termux:API (باتری/نوتیف/دوربین/لوکیشن/کلیپ‌بورد/صدا/روشنایی...) با تأیید انسانی برای هر اکشن — جزئیات: [docs/PHONE_AGENT.md](docs/PHONE_AGENT.md)
+- **هاب `kiya`** — مدیریت Termux، اوبونتو، ابزارهای AI، پک توسعه، پک‌های امنیت سایبری (فقط با تأیید AUTHORIZED)، بکاپ، لاگ و تنظیمات
+- **ایجنت صوتی** (`kiya voice`) — 🎙️ حرف بزن: ضبط با میکروفون، تبدیل گفتار به متن آفلاین فارسی (Vosk) یا اندروید، اجرای ایجنت موبایل با تأیید تو، جواب صوتی با TTS
+- **CLI→API پروایدر** (`kiya api`) — گوشی شما یک API شبیه OpenAI روی پورت ۸۷۶۶ می‌شود؛ مدل‌ها به CLIهای داخل Ubuntu یا مستقیم به APIهای دیگر (`api:<model>` با کلیدهای `ai.env`) روت می‌شوند — جزئیات: [docs/AI_PROVIDER.md](docs/AI_PROVIDER.md)
+- **Toolkit کامل** (`kiya toolkit`) — ابزار برنامه‌نویسی و تست نفوذ در سه حالت: دستی (پک‌ها + helperهای nmap/dig/curl/SSL با اعتبارسنجی ورودی)، AI (تسک آزاد با CLIهای headless) و ایجنت خودکار در `/root/agent-workspace`
+- **ایجنت موبایل** (`kiya phone`) — کنترل گوشی با زبان طبیعی از طریق Termux:API (باتری/نوتیف/دوربین/لوکیشن/کلیپ‌بورد/صدا/روشنایی...) با تأیید انسانی برای هر اکشن — جزئیات: [docs/PHONE_AGENT.md](docs/PHONE_AGENT.md)
 - **وب‌داشبورد محلی فقط‌خواندنی** — فقط Python stdlib (بدون Flask/pip)، روی `127.0.0.1:8765`، بدون اجرای هیچ دستوری از سمت کلاینت
 - **doctor / health-check** سریع — وضعیت همه‌ی ابزارها، فایل‌ها و کانتینر را بدون login اضافی گزارش می‌دهد
 - **نصب امن و idempotent** — `~/.bashrc` هرگز از صفر بازنویسی نمی‌شود؛ فقط یک بلوک مشخص‌شده اضافه/به‌روز می‌شود با بکاپ timestamp‌دار. کانفیگ کاربر پاک نمی‌شود. اجرای دوباره‌ی installer بی‌خطر است
@@ -135,39 +135,39 @@ curl -fsSL https://raw.githubusercontent.com/AvidKiya/KiyaPro/main/install-remot
 | 1 | 🐧 Termux | بنر Termux + ورود به fish (اگر فعال باشد) |
 | 2 | ☣️ Ubuntu | شل واقعی اوبونتو (fish اگر باشد، وگرنه bash) |
 | 3 | ⚙️ Ubuntu installer / patcher | نصب، نصب+پچ، پچ مجدد، نصب از صفر |
-| 4 | 🧰 Avid Hub | هاب کامل مدیریتی (`avid`) |
+| 4 | 🧰 Kiya Hub | هاب کامل مدیریتی (`kiya`) |
 | 5 | 🚪 Normal Termux | bash معمولی، بدون هیچ دردسری |
 
 کلیدها: `↑`/`↓` یا `j`/`k` حرکت، `Enter` انتخاب، `q` خروج به bash معمولی، اعداد ۱ تا ۹ پرش سریع.
 
-## ⌨️ دستور `avid`
+## ⌨️ دستور `kiya`
 
 ```bash
-avid                 # هاب تعاملی
-avid ubuntu info     # وضعیت کانتینر اوبونتو
-avid ubuntu shell    # ورود به اوبونتو
-avid ai mimo         # نصب/تعمیر MiMo Code
-avid ai opencode     # نصب/تعمیر OpenCode
-avid ai codex        # نصب Codex — OpenAI GPT CLI
-avid ai status       # وضعیت همه‌ی AI CLIها
-avid logos           # نمایش لوگوهای Android/Termux + Ubuntu
-avid splash ubuntu   # اسپلش لوگو + مشخصات Ubuntu
-avid api             # پروایدر API (CLI→/v1) روی پورت 8766
-avid phone           # ایجنت موبایل و کنترل گوشی
-avid voice agent     # 🎙️ حرف بزن — ایجنت انجام بده
-avid toolkit         # برنامه‌نویسی + تست نفوذ (دستی/AI/ایجنت)
-avid dev             # پک توسعه داخل اوبونتو
-avid cyber recon     # پک Recon (با تأیید AUTHORIZED)
-avid health          # doctor
-avid web             # وب‌داشبورد روی 127.0.0.1:8765
-avid backup          # بکاپ کانفیگ و bashrc
-avid config          # ویرایش کانفیگ
-avid help            # راهنمای کامل
+kiya                 # هاب تعاملی
+kiya ubuntu info     # وضعیت کانتینر اوبونتو
+kiya ubuntu shell    # ورود به اوبونتو
+kiya ai mimo         # نصب/تعمیر MiMo Code
+kiya ai opencode     # نصب/تعمیر OpenCode
+kiya ai codex        # نصب Codex — OpenAI GPT CLI
+kiya ai status       # وضعیت همه‌ی AI CLIها
+kiya logos           # نمایش لوگوهای Android/Termux + Ubuntu
+kiya splash ubuntu   # اسپلش لوگو + مشخصات Ubuntu
+kiya api             # پروایدر API (CLI→/v1) روی پورت 8766
+kiya phone           # ایجنت موبایل و کنترل گوشی
+kiya voice agent     # 🎙️ حرف بزن — ایجنت انجام بده
+kiya toolkit         # برنامه‌نویسی + تست نفوذ (دستی/AI/ایجنت)
+kiya dev             # پک توسعه داخل اوبونتو
+kiya cyber recon     # پک Recon (با تأیید AUTHORIZED)
+kiya health          # doctor
+kiya web             # وب‌داشبورد روی 127.0.0.1:8765
+kiya backup          # بکاپ کانفیگ و bashrc
+kiya config          # ویرایش کانفیگ
+kiya help            # راهنمای کامل
 ```
 
 ## ⚙️ کانفیگ / Configuration
 
-فایل `~/.termux-avid-kiya/config` — نمونه‌ی کامل با توضیح در [`config.example`](config.example). مهم‌ترین‌ها:
+فایل `~/.termux-kiya/config` — نمونه‌ی کامل با توضیح در [`config.example`](config.example). مهم‌ترین‌ها:
 
 ```bash
 AK_UI_LANG="fa"              # fa (default) | en

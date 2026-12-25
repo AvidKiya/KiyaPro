@@ -42,11 +42,11 @@ ak_voice_status() {
   fi
   local r; r="$(ak_ubuntu_rootfs 2>/dev/null)"
   if [ -n "$r" ] && [ -d "$r/opt/voice-venv" ]; then
-    ak_system_line "Offline STT" "Vosk venv ✓ ($( [ -d "$r/root/.avid-launcher/vosk-model-fa" ] && echo 'fa ✓' || echo 'no fa model') · $( [ -d "$r/root/.avid-launcher/vosk-model-en-us" ] && echo 'en ✓' || echo 'no en model'))"
-  elif [ -n "$r" ] && [ -d "$r/root/.avid-launcher/vosk-model-fa" ]; then
+    ak_system_line "Offline STT" "Vosk venv ✓ ($( { [ -d "$r/root/.kiya/vosk-model-fa" ] || [ -d "$r/root/.avid-launcher/vosk-model-fa" ]; } && echo 'fa ✓' || echo 'no fa model') · $( { [ -d "$r/root/.kiya/vosk-model-en-us" ] || [ -d "$r/root/.avid-launcher/vosk-model-en-us" ]; } && echo 'en ✓' || echo 'no en model'))"
+  elif [ -n "$r" ] && { [ -d "$r/root/.kiya/vosk-model-fa" ] || [ -d "$r/root/.avid-launcher/vosk-model-fa" ]; }; then
     ak_system_line "Offline STT" "model present (venv missing?)"
   else
-    ak_system_line "Offline STT" "— run: avid voice install"
+    ak_system_line "Offline STT" "— run: kiya voice install"
   fi
   if ak_has termux-tts-speak; then
     ak_system_line "TTS speak" "termux-tts-speak ✓"
@@ -56,7 +56,7 @@ ak_voice_status() {
   ak_system_line "Language" "${AK_VOICE_LANG:-fa} (TTS: ${AK_VOICE_TTS_LANG:-fa-IR})"
   ak_system_line "Record secs" "${AK_VOICE_SECONDS:-6}"
   ak_system_line "Hands-free confirm" "$( [ "${AK_VOICE_HANDSFREE:-1}" = "1" ] && echo on || echo off ) (بله/yes)"
-  ak_system_line "Wake word" "${AK_VOICE_WAKEWORD:-avid}"
+  ak_system_line "Wake word" "${AK_VOICE_WAKEWORD:-kiya}"
   ak_system_line "Confirm mode" "${AK_CONFIRM_MODE:-ask} · readonly: ${AK_PHONE_READONLY:-0}"
 }
 
@@ -105,13 +105,13 @@ ak_voice_transcribe_file() {
   ak_ubuntu_installed || { ak_err "Ubuntu is not installed (offline STT lives there)."; return 1; }
   local r dst inside
   r="$(ak_ubuntu_rootfs)"
-  mkdir -p "$r/root/.avid-launcher" || return 1
-  dst="$r/root/.avid-launcher/voice-input$(printf '%s' "$audio" | sed -n 's/\(.*\)\.\([A-Za-z0-9]*\)$/.\2/p')"
-  [ "$dst" != "$r/root/.avid-launcher/voice-input" ] || dst="$r/root/.avid-launcher/voice-input.wav"
+  mkdir -p "$r/root/.kiya" || return 1
+  dst="$r/root/.kiya/voice-input$(printf '%s' "$audio" | sed -n 's/\(.*\)\.\([A-Za-z0-9]*\)$/.\2/p')"
+  [ "$dst" != "$r/root/.kiya/voice-input" ] || dst="$r/root/.kiya/voice-input.wav"
   cp "$audio" "$dst" || { ak_err "Cannot copy audio into Ubuntu rootfs."; return 1; }
-  inside="/root/.avid-launcher/$(basename "$dst")"
+  inside="/root/.kiya/$(basename "$dst")"
   case "$lang" in fa|en|auto) : ;; *) lang=auto ;; esac
-  local cmd="if [ -x /opt/voice-venv/bin/python ]; then exec /opt/voice-venv/bin/python /root/.avid-launcher/stt_transcribe.py '$inside' '$lang'; else exec python3 /root/.avid-launcher/stt_transcribe.py '$inside' '$lang'; fi"
+  local cmd="if [ -x /opt/voice-venv/bin/python ]; then exec /opt/voice-venv/bin/python /root/.kiya/stt_transcribe.py '$inside' '$lang'; else exec python3 /root/.kiya/stt_transcribe.py '$inside' '$lang'; fi"
   local out; out="$(ak_ubuntu_exec "$cmd" 2>/dev/null)"
   rm -f "$dst" 2>/dev/null || true
   printf '%s' "$out"
@@ -131,7 +131,7 @@ ak_voice_listen() {
   txt="$(ak_voice_transcribe_file "$f" "$lang")"
   rm -f "$f" 2>/dev/null || true
   txt="$(ak_trim "$txt")"
-  [ -n "$txt" ] || { ak_err "Could not understand audio (empty transcript). Install the voice pack: avid voice install" >&2; return 1; }
+  [ -n "$txt" ] || { ak_err "Could not understand audio (empty transcript). Install the voice pack: kiya voice install" >&2; return 1; }
   printf '%s' "$txt"
 }
 
@@ -242,7 +242,7 @@ ak_kiya_scan_mode() {
   local r=""
   if { ak_has termux-microphone-record || ak_has rec; } && ak_ubuntu_installed; then
     r="$(ak_ubuntu_rootfs)"
-    if [ -d "$r/opt/voice-venv" ] || [ -d "$r/root/.avid-launcher/vosk-model-fa" ] || [ -d "$r/root/.avid-launcher/vosk-model-en-us" ]; then
+    if [ -d "$r/opt/voice-venv" ] || [ -d "$r/root/.kiya/vosk-model-fa" ] || [ -d "$r/root/.kiya/vosk-model-en-us" ] || [ -d "$r/root/.avid-launcher/vosk-model-fa" ] || [ -d "$r/root/.avid-launcher/vosk-model-en-us" ]; then
       printf 'offline'; return 0
     fi
   fi

@@ -6,7 +6,7 @@
 #  Every phone/voice/agent action (allowed, blocked, denied)
 #  is appended as one tab-separated line:
 #    timestamp  <TAB> action <TAB> result <TAB> detail
-#  View with:  avid audit [tail|clear]
+#  View with:  kiya audit [tail|clear]
 # ─────────────────────────────────────────────────────────────
 
 [ -n "${AK_AUDIT_LOADED:-}" ] && return 0 2>/dev/null || true

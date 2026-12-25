@@ -12,11 +12,11 @@ Security is a core feature, not an afterthought:
 - **Readonly mode.** `AK_PHONE_READONLY=1` blocks every mutating agent
   action; only read/report actions run.
 - **Audit log.** Every agent action (run/refused/blocked) is recorded in
-  `~/.termux-avid-kiya/audit.log` (`avid audit`).
+  `~/.termux-kiya/audit.log` (`kiya audit`).
 - **Allowlist, not arbitrary shell.** The phone agent may only propose
   allowlisted JSON actions — it never receives direct shell access to the
   Android side. Ubuntu-side agent work happens inside the proot sandbox.
-- **Provider API.** The local AI provider (`avid api`) binds to
+- **Provider API.** The local AI provider (`kiya api`) binds to
   `127.0.0.1` by default and supports a bearer token (`AK_API_TOKEN`).
 
 ## Reporting a vulnerability
@@ -31,7 +31,7 @@ phone numbers or private files in public issues.
   authorised to test.
 - Free-tier AI models may use your prompts to improve the model — avoid
   sending secrets to free endpoints.
-- Review the audit log after agent sessions: `avid audit`.
+- Review the audit log after agent sessions: `kiya audit`.
 
 ## Residual risks (by design — know them)
 
@@ -47,7 +47,7 @@ phone numbers or private files in public issues.
   `AK_CONFIRM_MODE=pin` (or fingerprint) and/or `AK_PHONE_READONLY=1`.
 - **Supply chain.** `install-remote.sh` and the Ubuntu patch use
   `curl | bash` from official HTTPS endpoints (GitHub, NodeSource,
-  MiMo/OpenCode installers, Vosk models). Pin `AVID_BRANCH` to a release
+  MiMo/OpenCode installers, Vosk models). Pin `KIYA_BRANCH` to a release
   tag if you want an immutable snapshot instead of `main`.
 - **Libraries are same-user trusted code.** `ak_phone_execute_json` is
   the low-level executor; confirmation lives in the agent layer

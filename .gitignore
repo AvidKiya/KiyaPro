@@ -1,9 +1,9 @@
 # runtime state / backups created on the target device
-.termux-avid-kiya/
+.termux-kiya/
 backups/
 logs/
-*.pre-avid-*
-*.avid-backup.*
+*.pre-kiya-*
+*.kiya-backup.*
 .countdown-key
 .update-check-stamp
 
@@ -19,4 +19,4 @@ __pycache__/
 # secrets — never commit
 ai.env
 config
-.avid-src/
+.kiya-src/

@@ -182,7 +182,7 @@ ak_mytools_category_menu() {
   done
 }
 
-# «ابزار های من» — main My Tools menu (hub + `avid mytools`).
+# «ابزار های من» — main My Tools menu (hub + `kiya mytools`).
 ak_menu_mytools() {
   while true; do
     clear 2>/dev/null || true

@@ -28,14 +28,14 @@ ONE allowlisted action, you confirm, Termux executes it.
 ## استفاده / Usage
 
 ```bash
-avid phone                 # منوی ایجنت موبایل + وضعیت فعلی گوشی
-avid phone status          # باتری/دستگاه/وای‌فای/روشنایی/صدا/ذخیره‌سازی
-avid phone agent           # حالت ایجنت با OpenCode (پیش‌فرض)
-avid phone agent claude    # ایجنت با Claude (یا mimo/codex/gemini/...)
-avid phone toast "سلام"
-avid phone notify "عنوان" "متن"
-avid phone camera back     # تأیید جدا می‌گیرد
-avid phone location gps    # تأیید جدا می‌گیرد
+kiya phone                 # منوی ایجنت موبایل + وضعیت فعلی گوشی
+kiya phone status          # باتری/دستگاه/وای‌فای/روشنایی/صدا/ذخیره‌سازی
+kiya phone agent           # حالت ایجنت با OpenCode (پیش‌فرض)
+kiya phone agent claude    # ایجنت با Claude (یا mimo/codex/gemini/...)
+kiya phone toast "سلام"
+kiya phone notify "عنوان" "متن"
+kiya phone camera back     # تأیید جدا می‌گیرد
+kiya phone location gps    # تأیید جدا می‌گیرد
 ```
 
 داخل حالت ایجنت، هر خط یک دستور است؛ `q` خروج. مثال دستورها:
@@ -66,18 +66,18 @@ JSON ساده (`title/text/message/url/value/package`):
   در حالت غیرتعاملی (اسکریپت/کرون) فقط با `AK_PHONE_CONFIRM="1"` در کانفیگ
   اجرا می‌شوند و پیش‌فرض **رد** می‌شوند.
 - خروجی AI به‌صورت JSON یک‌خطی پارس می‌شود؛ هر چیز دیگری «اکشن» محسوب نمی‌شود.
-- مغز ایجنت داخل Ubuntu است (همان CLIهایی که در `avid ai` نصب کرده‌اید) و
+- مغز ایجنت داخل Ubuntu است (همان CLIهایی که در `kiya ai` نصب کرده‌اید) و
   دست‌هایش سمت Termux با Termux:API — هیچ‌کدام به‌تنهایی کنترل کامل گوشی را
   ندارند.
 
 ## حالت صوتی / Voice mode
 
 ```bash
-avid voice status     # وضعیت میکروفون / STT / TTS
-avid voice install    # نصب موتور آفلاین Vosk (فارسی+انگلیسی) داخل Ubuntu
-avid voice listen     # فقط گوش بده و متن رو نشون بده
-avid voice say "سلام" # تست TTS
-avid voice agent      # حلقه‌ی صوتی: حرف بزن ← ایجنت ← جواب صوتی
+kiya voice status     # وضعیت میکروفون / STT / TTS
+kiya voice install    # نصب موتور آفلاین Vosk (فارسی+انگلیسی) داخل Ubuntu
+kiya voice listen     # فقط گوش بده و متن رو نشون بده
+kiya voice say "سلام" # تست TTS
+kiya voice agent      # حلقه‌ی صوتی: حرف بزن ← ایجنت ← جواب صوتی
 ```
 
 مسیر صدا: ضبط (`termux-microphone-record` یا sox) ← تبدیل گفتار به متن
@@ -94,5 +94,5 @@ avid voice agent      # حلقه‌ی صوتی: حرف بزن ← ایجنت ←
 |---|---|
 | همه اکشن‌ها می‌گویند «Termux:API missing» | اپ Termux:API را نصب کنید + `pkg install termux-api` + ری‌استارت Termux |
 | دوربین/لوکیشن خطا می‌دهد | مجوز اندروید آن قابلیت را برای Termux:API بدهید |
-| ایجنت جواب JSON نمی‌دهد | CLI انتخاب‌شده را یک‌بار دستی اجرا و لاگین کنید (`avid ai run-opencode`)؛ مدل‌های ضعیف‌تر گاهی متن اضافه می‌گویند که رد می‌شود |
-| `avid phone agent` می‌گوید CLI نصب نیست | `avid ai <tool>` را بزنید |
+| ایجنت جواب JSON نمی‌دهد | CLI انتخاب‌شده را یک‌بار دستی اجرا و لاگین کنید (`kiya ai run-opencode`)؛ مدل‌های ضعیف‌تر گاهی متن اضافه می‌گویند که رد می‌شود |
+| `kiya phone agent` می‌گوید CLI نصب نیست | `kiya ai <tool>` را بزنید |

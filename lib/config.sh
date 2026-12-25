@@ -1,13 +1,13 @@
 # shellcheck shell=bash
 # ─────────────────────────────────────────────────────────────
 #  Kiya Pro
-#  lib/config.sh · defaults + user config (~/.termux-avid-kiya/config)
+#  lib/config.sh · defaults + user config (~/.termux-kiya/config)
 # ─────────────────────────────────────────────────────────────
 
 [ -n "${AK_CONFIG_LOADED:-}" ] && return 0 2>/dev/null || true
 AK_CONFIG_LOADED=1
 
-AK_DIR="${AK_DIR:-${AK_APP_DIR:-$HOME/.termux-avid-kiya}}"
+AK_DIR="${AK_DIR:-${AK_APP_DIR:-$HOME/.termux-kiya}}"
 AK_APP_DIR="$AK_DIR"
 export AK_DIR AK_APP_DIR
 AK_CONFIG="${AK_CONFIG:-$AK_DIR/config}"
@@ -15,7 +15,7 @@ AK_LOG_DIR="${AK_LOG_DIR:-$AK_DIR/logs}"
 
 # ── Defaults (override in $AK_CONFIG) ────────────────────────
 AK_NAME="${AK_NAME:-Kiya Pro}"
-AK_VERSION="${AK_VERSION:-4.4.8}"
+AK_VERSION="${AK_VERSION:-4.4.9}"
 AK_UI_LANG="${AK_UI_LANG:-fa}"               # en | fa
 AK_UBUNTU_DISTRO="${AK_UBUNTU_DISTRO:-ubuntu}"
 AK_WTTR_LOCATION="${AK_WTTR_LOCATION:-36.46,52.86}"
@@ -42,7 +42,7 @@ AK_SPLASH_PAUSE="${AK_SPLASH_PAUSE:-0}"          # 1 = wait for Enter after spla
 AK_BIND_TERMUX_HOME="${AK_BIND_TERMUX_HOME:-0}"   # bind ~/ into Ubuntu at /root/termux-home
 AK_WEB_HOST="${AK_WEB_HOST:-127.0.0.1}"
 AK_WEB_PORT="${AK_WEB_PORT:-8765}"
-# AI provider API server (`avid api`) — CLI-to-API on this phone
+# AI provider API server (`kiya api`) — CLI-to-API on this phone
 AK_API_HOST="${AK_API_HOST:-127.0.0.1}"
 AK_API_PORT="${AK_API_PORT:-8766}"
 AK_API_TOKEN="${AK_API_TOKEN:-}"
@@ -53,7 +53,7 @@ AK_PHONE_READONLY="${AK_PHONE_READONLY:-0}"     # 1 = agent may only read/report
 AK_CONFIRM_MODE="${AK_CONFIRM_MODE:-ask}"       # ask | pin | fingerprint
 AK_AGENT_PIN_SHA256="${AK_AGENT_PIN_SHA256:-}"  # sha256 of your agent PIN (printf %s PIN | sha256sum)
 AK_VOICE_HANDSFREE="${AK_VOICE_HANDSFREE:-1}"    # 1 = confirm phone actions by voice (بله/yes)
-AK_VOICE_WAKEWORD="${AK_VOICE_WAKEWORD:-Kiya}"  # wake word for `avid voice wake` + the Kiya assistant home
+AK_VOICE_WAKEWORD="${AK_VOICE_WAKEWORD:-Kiya}"  # wake word for `kiya voice wake` + the Kiya assistant home
 AK_KIYA_ASSISTANT_HOME="${AK_KIYA_ASSISTANT_HOME:-1}" # 1 = Kiya listens INSIDE the classic menus (say Kiya)
 AK_FA_RESHAPE="${AK_FA_RESHAPE:-1}"            # 1 = fix Persian display in Termux (presentation forms, v4.4)
 AK_UPDATE_CHECK="${AK_UPDATE_CHECK:-1}"        # check the repo for a newer release on Termux start
@@ -61,7 +61,7 @@ AK_UPDATE_AUTO="${AK_UPDATE_AUTO:-0}"         # 1 = update automatically (no que
 AK_UPDATE_INTERVAL_H="${AK_UPDATE_INTERVAL_H:-24}" # hours between automatic update checks
 AK_REPO_URL="${AK_REPO_URL:-https://raw.githubusercontent.com/AvidKiya/KiyaPro/main}" # project repo (raw, ends with branch)
 AK_RISH_PATH="${AK_RISH_PATH:-}"                # path to rish (Shizuku client) if not in ~/rish
-# Voice agent (`avid voice`, phone menu) — STT/TTS on Termux side
+# Voice agent (`kiya voice`, phone menu) — STT/TTS on Termux side
 AK_VOICE_LANG="${AK_VOICE_LANG:-fa}"            # fa | en | auto
 AK_VOICE_SECONDS="${AK_VOICE_SECONDS:-6}"       # mic recording length
 AK_VOICE_TTS_LANG="${AK_VOICE_TTS_LANG:-fa-IR}"  # speech output language

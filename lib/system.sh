@@ -120,7 +120,7 @@ ak_home_banner() {
 # Checks the project repo (AK_REPO_URL) for a newer release at shell
 # start, shows it, and asks before updating (AK_UPDATE_AUTO=1 = just do
 # it). Throttled by AK_UPDATE_INTERVAL_H; silent when offline or when
-# the repo is not published yet. Manual: `avid checkupdate`.
+# the repo is not published yet. Manual: `kiya checkupdate`.
 ak_version_newer() { # LOCAL REMOTE -> rc0 iff REMOTE is strictly newer
   local a="${1:-0.0.0}" b="${2:-}"
   [ -n "$b" ] && [ "$a" != "$b" ] || return 1
@@ -200,7 +200,7 @@ ak_update_apply() {
 }
 
 # Startup/manual update flow. Args: [force] [restart]
-#  force=1 ignores the throttle stamp (manual `avid checkupdate`).
+#  force=1 ignores the throttle stamp (manual `kiya checkupdate`).
 #  restart=1 (launcher only) re-opens the shell on the new version.
 ak_update_startup_check() {
   local force="${1:-0}" restart="${2:-0}" key=""
@@ -217,7 +217,7 @@ ak_update_startup_check() {
     IFS= read -rsn1 -t 60 key || key=""
     case "$key" in
       y|Y) printf '\n' ;;
-      *) printf '\nبعداً با «avid checkupdate» می‌توانید آپدیت کنید.\n'; return 0 ;;
+      *) printf '\nبعداً با «kiya checkupdate» می‌توانید آپدیت کنید.\n'; return 0 ;;
     esac
   fi
   if ak_update_apply; then

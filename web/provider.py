@@ -20,7 +20,7 @@ Examples:
 Env (from config / ai.env):
     AK_API_HOST=127.0.0.1  AK_API_PORT=8766  AK_API_TOKEN=...  AK_API_TIMEOUT=300
     AK_UBUNTU_DISTRO=ubuntu
-    OPENAI_API_KEY / OPENAI_BASE_URL / AK_AI_MODELS   (from ~/.termux-avid-kiya/ai.env)
+    OPENAI_API_KEY / OPENAI_BASE_URL / AK_AI_MODELS   (from ~/.termux-kiya/ai.env)
 """
 import hmac
 import json
@@ -47,12 +47,12 @@ try:
 except ValueError:
     TIMEOUT = 300
 DISTRO = os.environ.get("AK_UBUNTU_DISTRO", "ubuntu")
-APP_DIR = Path(os.environ.get("AK_DIR", str(Path.home() / ".termux-avid-kiya")))
+APP_DIR = Path(os.environ.get("AK_DIR", str(Path.home() / ".termux-kiya")))
 PROMPT_NAME = "prompt-api.txt"
 
 
 def load_ai_env() -> dict:
-    """User keys from ~/.termux-avid-kiya/ai.env (KEY=value lines)."""
+    """User keys from ~/.termux-kiya/ai.env (KEY=value lines)."""
     data = {}
     f = APP_DIR / "ai.env"
     if f.exists():
@@ -163,10 +163,10 @@ def run_cli(tool: str, prompt: str, model: str | None) -> str:
     if rootfs is None:
         raise RuntimeError("Ubuntu rootfs not found on this device")
     _label, _cands, template, supports_model = TOOLS[tool]
-    prompt_host = rootfs / "root/.avid-launcher" / PROMPT_NAME
+    prompt_host = rootfs / "root/.kiya" / PROMPT_NAME
     prompt_host.parent.mkdir(parents=True, exist_ok=True)
     prompt_host.write_text(prompt)
-    inside_prompt = f"/root/.avid-launcher/{PROMPT_NAME}"
+    inside_prompt = f"/root/.kiya/{PROMPT_NAME}"
 
     model_flag = ""
     if model and supports_model:
@@ -195,7 +195,7 @@ def run_direct(model: str, messages) -> tuple[str, str]:
     base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
     key = os.environ.get("OPENAI_API_KEY", "")
     if not key:
-        raise RuntimeError("Direct API needs OPENAI_API_KEY in ai.env (avid ai providers)")
+        raise RuntimeError("Direct API needs OPENAI_API_KEY in ai.env (kiya ai providers)")
     payload = {"model": model, "messages": messages, "stream": False}
     req = urlrequest.Request(
         f"{base}/chat/completions", data=json.dumps(payload).encode(),
@@ -219,7 +219,7 @@ class ApiError(Exception):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AvidProvider/4.4.8"
+    server_version = "KiyaProvider/4.4.9"
 
     # -- helpers -------------------------------------------------
     def _json(self, code: int, obj: dict) -> None:
@@ -232,7 +232,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _error(self, code: int, message: str) -> None:
-        self._json(code, {"error": {"message": message, "type": "avid_provider_error"}})
+        self._json(code, {"error": {"message": message, "type": "kiya_provider_error"}})
 
     def _authed(self) -> bool:
         if not TOKEN:
@@ -242,14 +242,14 @@ class Handler(BaseHTTPRequestHandler):
     # -- routes --------------------------------------------------
     def do_GET(self) -> None:  # noqa: N802
         if self.path in ("/healthz", "/v1/health"):
-            self._json(200, {"status": "ok", "app": "avid-provider"})
+            self._json(200, {"status": "ok", "app": "kiya-provider"})
         elif self.path == "/v1/models":
             if not self._authed():
                 self._error(401, "bad or missing API token"); return
             data = []
             for name, ok in available_tools().items():
                 if ok:
-                    data.append({"id": name, "object": "model", "owned_by": "avid-phone",
+                    data.append({"id": name, "object": "model", "owned_by": "kiya-phone",
                                  "label": TOOLS[name][0]})
             if direct_configured():
                 for mid in direct_model_ids():
@@ -257,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "owned_by": "direct-api", "label": f"Direct API: {mid}"})
             self._json(200, {"object": "list", "data": data})
         elif self.path in ("/", "/v1"):
-            self._json(200, {"app": "Avid AI Provider (phone)",
+            self._json(200, {"app": "Kiya AI Provider (phone)",
                              "usage": "POST /v1/chat/completions {model, messages}",
                              "models": "GET /v1/models"})
         else:
@@ -299,9 +299,9 @@ class Handler(BaseHTTPRequestHandler):
                                  if t in avail), "")
                     submodel = None
                 if not tool:
-                    raise ApiError(503, "no AI CLI available — install one: avid ai opencode")
+                    raise ApiError(503, "no AI CLI available — install one: kiya ai opencode")
                 if tool not in avail:
-                    raise ApiError(503, f"{tool} is not installed in Ubuntu — run: avid ai {tool}")
+                    raise ApiError(503, f"{tool} is not installed in Ubuntu — run: kiya ai {tool}")
                 content = run_cli(tool, prompt, submodel)
                 used_model = model_req or tool
                 tool_label = tool
@@ -342,7 +342,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"Avid AI Provider → http://{HOST}:{PORT}/v1  (Ctrl+C to stop)", flush=True)
+    print(f"Kiya AI Provider → http://{HOST}:{PORT}/v1  (Ctrl+C to stop)", flush=True)
     print(f"  tools available: {sorted(available_tools())}  direct-API: {direct_configured()}",
           flush=True)
     if HOST not in ("127.0.0.1", "localhost", "::1") and not TOKEN:

@@ -125,7 +125,18 @@ pack_voice() {
   if [ -x /opt/voice-venv/bin/python ]; then
     run_bounded 600 "Vosk pip" /opt/voice-venv/bin/pip install -U pip vosk </dev/null || warn "vosk pip install failed/timed out"
   fi
-  mkdir -p /root/.avid-launcher
+
+# v4.4.9 rename migration: /root/.avid-launcher -> /root/.kiya (runs once;
+# moves Vosk models, prompt files and ai.env — nothing re-downloaded)
+if [ -d /root/.avid-launcher ]; then
+  mkdir -p /root/.kiya
+  for _kf in /root/.avid-launcher/* /root/.avid-launcher/.[!.]*; do
+    [ -e "$_kf" ] || continue
+    mv "$_kf" /root/.kiya/ 2>/dev/null || true
+  done
+  rmdir /root/.avid-launcher 2>/dev/null || true
+fi
+  mkdir -p /root/.kiya
   fetch_model() { # URL DESTDIR EXTRACTED_DIR
     [ -f "$2/conf/mfcc.conf" ] && return 0
     local ok_dl=""
@@ -144,28 +155,28 @@ pack_voice() {
       # Move ONLY this model's extracted dir: a broad vosk-model-* glob
       # also matches the already-installed other-language model dir,
       # which made mv fail and the en model never landed.
-      if unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
-         && [ -d "/root/.avid-launcher/$3" ] \
-         && mv "/root/.avid-launcher/$3" "$2" 2>/dev/null; then
+      if unzip -q -o /tmp/vosk-model.zip -d /root/.kiya/ \
+         && [ -d "/root/.kiya/$3" ] \
+         && mv "/root/.kiya/$3" "$2" 2>/dev/null; then
         ok "Vosk model ready: $2"
       else
-        warn "model unpack failed: $2 (zip may be truncated — re-run: avid voice install)"
+        warn "model unpack failed: $2 (zip may be truncated — re-run: kiya voice install)"
       fi
     else
-      warn "model download failed after all routes (curl/https/wget/http): $2 — re-run: avid voice install"
+      warn "model download failed after all routes (curl/https/wget/http): $2 — re-run: kiya voice install"
     fi
     rm -f /tmp/vosk-model.zip
   }
-  fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip" "/root/.avid-launcher/vosk-model-fa" "vosk-model-small-fa-0.42"
-  fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip" "/root/.avid-launcher/vosk-model-en-us" "vosk-model-small-en-us-0.15"
+  fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip" "/root/.kiya/vosk-model-fa" "vosk-model-small-fa-0.42"
+  fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip" "/root/.kiya/vosk-model-en-us" "vosk-model-small-en-us-0.15"
   local fa_ok="" en_ok="" eng_ok=""
-  [ -f /root/.avid-launcher/vosk-model-fa/conf/mfcc.conf ] && fa_ok=1
-  [ -f /root/.avid-launcher/vosk-model-en-us/conf/mfcc.conf ] && en_ok=1
+  [ -f /root/.kiya/vosk-model-fa/conf/mfcc.conf ] && fa_ok=1
+  [ -f /root/.kiya/vosk-model-en-us/conf/mfcc.conf ] && en_ok=1
   if [ -x /opt/voice-venv/bin/python ] && /opt/voice-venv/bin/python -c 'import vosk' 2>/dev/null; then eng_ok=1; fi
   if [ -n "$eng_ok" ] && [ -n "$fa_ok" ] && [ -n "$en_ok" ]; then
     ok "Vosk voice engine ready (fa + en models)"
   else
-    warn "Vosk incomplete: engine=$([ -n "$eng_ok" ] && echo ok || echo MISSING) fa-model=$([ -n "$fa_ok" ] && echo ok || echo MISSING) en-model=$([ -n "$en_ok" ] && echo ok || echo MISSING) — re-run: avid voice install"
+    warn "Vosk incomplete: engine=$([ -n "$eng_ok" ] && echo ok || echo MISSING) fa-model=$([ -n "$fa_ok" ] && echo ok || echo MISSING) en-model=$([ -n "$en_ok" ] && echo ok || echo MISSING) — re-run: kiya voice install"
   fi
 }
 
@@ -174,7 +185,7 @@ pack_ocr() {
   apt_try tesseract-ocr 2>/dev/null || apt_try tesseract || warn "tesseract install failed"
   apt_try tesseract-ocr-fas 2>/dev/null || true
   if have tesseract; then ok "tesseract ready (GUI agent can read the screen)"
-  else warn "tesseract not verified — network? re-run: avid cyber ocr"; fi
+  else warn "tesseract not verified — network? re-run: kiya cyber ocr"; fi
 }
 
 pack_capabilities() {
@@ -193,7 +204,7 @@ pack_health() {
     if have "$t"; then printf '  \x1b[32m[✓]\x1b[0m %-10s %s\n' "$t" "$(command -v "$t")"
     else printf '  \x1b[2m[ ]\x1b[0m %-10s missing\n' "$t"; missing=$((missing + 1)); fi
   done
-  [ "$missing" -gt 0 ] && printf '  \x1b[2m  (%s missing — install with: avid cyber full)\x1b[0m\n' "$missing"
+  [ "$missing" -gt 0 ] && printf '  \x1b[2m  (%s missing — install with: kiya cyber full)\x1b[0m\n' "$missing"
 }
 
 case "$PACK" in

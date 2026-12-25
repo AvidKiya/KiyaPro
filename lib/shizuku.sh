@@ -37,7 +37,7 @@ ak_shizuku_status() {
     if [ -n "$probe" ]; then ak_system_line "Shizuku shell" "responding (Android $probe) ✓"
     else ak_system_line "Shizuku shell" "— rish found but Shizuku not replying (start Shizuku app)"; fi
   else
-    ak_system_line "rish" "— not found. Run: avid shizuku setup"
+    ak_system_line "rish" "— not found. Run: kiya shizuku setup"
   fi
 }
 
@@ -56,12 +56,12 @@ ak_shizuku_setup() {
         chmod +x $HOME/rish
   4. Grant permissions and register Termux once:
         $HOME/rish -c "pm grant com.termux android.permission.WRITE_EXTERNAL_STORAGE" 2>/dev/null || true
-  5. Verify:  avid shizuku status
+  5. Verify:  kiya shizuku status
 
   Afterwards the agent gains (allowlist only):
     screenshot · tap · swipe · type text · keyevent · launch app ·
     list packages · dumpsys battery · settings get
-  Tip: set AK_RISH_PATH=$HOME/rish in ~/.termux-avid-kiya/config
+  Tip: set AK_RISH_PATH=$HOME/rish in ~/.termux-kiya/config
   if rish lives somewhere unusual.
 EOF
 }
@@ -85,7 +85,7 @@ ak_shizuku_allowed() {
     "screencap "*|"screencap"|"input tap "*|"input swipe "*|"input text "*|\
     "input keyevent "*|"am start "*|"pm list packages"*|"pm path "*|\
     "uiautomator dump "*|"getprop "*|"dumpsys battery"|"settings get "*|\
-    "rm /sdcard/Download/avid-screen-"*|"settings put system screen_brightness "*|"cmd wifi status")
+    "rm /sdcard/Download/kiya-screen-"*|"settings put system screen_brightness "*|"cmd wifi status")
       return 0 ;;
     *) return 1 ;;
   esac
@@ -97,7 +97,7 @@ ak_shizuku_exec() {
   local cmd="$1" mode="${2:-confirm}" r=""
   r="$(ak_rish_path 2>/dev/null)" || r=""
   if [ -z "$r" ]; then
-    ak_err "rish not found — run: avid shizuku setup"
+    ak_err "rish not found — run: kiya shizuku setup"
     ak_audit_log "shizuku_exec" "denied-no-rish" "$cmd" 2>/dev/null || true
     return 1
   fi
@@ -127,10 +127,10 @@ ak_shizuku_exec() {
 # ak_phone_screenshot [OUTFILE]
 # shellcheck disable=SC2120 # $1 is optional; bin/executor pass explicit paths
 ak_phone_screenshot() {
-  local out="${1:-$HOME/Pictures/avid-agent/screen-$(ak_stamp).png}"
+  local out="${1:-$HOME/Pictures/kiya-agent/screen-$(ak_stamp).png}"
   mkdir -p "$(dirname "$out")"
   local remote
-  remote="/sdcard/Download/avid-screen-$(ak_stamp).png"
+  remote="/sdcard/Download/kiya-screen-$(ak_stamp).png"
   ak_shizuku_exec "screencap -p $remote" noconfirm >/dev/null || {
     ak_err "Screenshot failed (Shizuku running? storage permission?)"; return 1; }
   if [ -f "$remote" ]; then
@@ -149,9 +149,9 @@ ak_phone_ocr_text() {
   if ak_has tesseract; then tesseract "$img" stdout 2>/dev/null | head -n 60; return 0; fi
   ak_ubuntu_installed || return 1
   local r; r="$(ak_ubuntu_rootfs)"
-  mkdir -p "$r/root/.avid-launcher" || return 1
-  cp "$img" "$r/root/.avid-launcher/screen.png" || return 1
-  ak_ubuntu_exec "command -v tesseract >/dev/null && tesseract /root/.avid-launcher/screen.png stdout 2>/dev/null | head -n 60" 2>/dev/null
+  mkdir -p "$r/root/.kiya" || return 1
+  cp "$img" "$r/root/.kiya/screen.png" || return 1
+  ak_ubuntu_exec "command -v tesseract >/dev/null && tesseract /root/.kiya/screen.png stdout 2>/dev/null | head -n 60" 2>/dev/null
 }
 
 # ── GUI agent: screenshot → OCR → AI proposes tap/type → confirm → act ──
@@ -160,15 +160,15 @@ ak_phone_gui_once() {
   local tool="${1:-opencode}"
   ak_ubuntu_installed || { ak_err "Ubuntu is not installed (GUI agent brain lives there)."; return 1; }
   ak_phone_screenshot >/dev/null || return 1
-  local png=""; png="$(ls -t "$HOME/Pictures/avid-agent"/screen-*.png 2>/dev/null | head -n 1)"
+  local png=""; png="$(ls -t "$HOME/Pictures/kiya-agent"/screen-*.png 2>/dev/null | head -n 1)"
   [ -n "$png" ] && [ -f "$png" ] || { ak_err "No screenshot file found."; return 1; }
   printf '%s🖥️  Screen captured: %s%s\n' "$AK_C_DIM" "$png" "$AK_C_RESET"
   local ocr; ocr="$(ak_phone_ocr_text "$png" 2>/dev/null)"
-  printf '%sOCR text:\n%s%s\n' "$AK_C_DIM" "${ocr:- (install tesseract for OCR: avid cyber ocr / apt) }" "$AK_C_RESET"
+  printf '%sOCR text:\n%s%s\n' "$AK_C_DIM" "${ocr:- (install tesseract for OCR: kiya cyber ocr / apt) }" "$AK_C_RESET"
 
   local r; r="$(ak_ubuntu_rootfs)"
-  mkdir -p "$r/root/.avid-launcher" || return 1
-  cat > "$r/root/.avid-launcher/gui-prompt.txt" <<EOF
+  mkdir -p "$r/root/.kiya" || return 1
+  cat > "$r/root/.kiya/gui-prompt.txt" <<EOF
 You control this phone screen via Shizuku. Below is OCR text currently visible.
 Reply with ONLY one single-line JSON object, no other text.
 Allowed: {"action":"tap","value":"X Y"}  (screen coords in pixels)
@@ -181,7 +181,7 @@ Pick coordinates near the visible text you target. If unsure, use "say".
 OCR:
 $ocr
 EOF
-  local cmd; cmd="$(ak_ai_headless_command "$tool" chat /root/.avid-launcher/gui-prompt.txt)" || return 1
+  local cmd; cmd="$(ak_ai_headless_command "$tool" chat /root/.kiya/gui-prompt.txt)" || return 1
   local resp; resp="$(ak_ubuntu_exec "$cmd" 2>/dev/null)"
   local json_line; json_line="$(printf '%s\n' "$resp" | grep '"action"' | head -n 1 || true)"
   [ -n "$json_line" ] || { ak_warn "GUI agent returned no JSON. Raw: $resp"; return 1; }
@@ -193,33 +193,34 @@ EOF
 ak_automation_install() {
   local boot="$HOME/.termux/boot" shortcuts="$HOME/.shortcuts"
   mkdir -p "$boot" "$shortcuts" || { ak_err "Cannot create $boot / $shortcuts"; return 1; }
-  cat > "$boot/avid-boot" <<'EOF'
+  cat > "$boot/kiya-boot" <<'EOF'
 #!/data/data/com.termux/files/usr/bin/sh
 # Kiya Pro — runs at boot (requires the Termux:Boot app)
 termux-wake-lock 2>/dev/null
-exec >>"$HOME/.termux-avid-kiya/logs/boot.log" 2>&1
-echo "[boot] avid launcher started $(date 2>/dev/null)"
+exec >>"$HOME/.termux-kiya/logs/boot.log" 2>&1
+echo "[boot] kiya launcher started $(date 2>/dev/null)"
 EOF
-  cat > "$shortcuts/AvidVoiceAgent" <<'EOF'
+  cat > "$shortcuts/KiyaVoiceAgent" <<'EOF'
 #!/data/data/com.termux/files/usr/bin/sh
-exec avid voice agent
+exec kiya voice agent
 EOF
-  cat > "$shortcuts/AvidPhoneStatus" <<'EOF'
+  cat > "$shortcuts/KiyaPhoneStatus" <<'EOF'
 #!/data/data/com.termux/files/usr/bin/sh
-exec avid phone status
+exec kiya phone status
 EOF
-  chmod +x "$boot/avid-boot" "$shortcuts/AvidVoiceAgent" "$shortcuts/AvidPhoneStatus" 2>/dev/null || true
+  chmod +x "$boot/kiya-boot" "$shortcuts/KiyaVoiceAgent" "$shortcuts/KiyaPhoneStatus" 2>/dev/null || true
+  rm -f "$boot/avid-boot" "$shortcuts/AvidVoiceAgent" "$shortcuts/AvidPhoneStatus" 2>/dev/null || true # pre-rename hooks (v4.4.9)
   ak_ok "Automation installed:"
-  ak_system_line "Boot hook" "$boot/avid-boot (needs Termux:Boot app)"
-  ak_system_line "Widgets" "$shortcuts/AvidVoiceAgent, AvidPhoneStatus (needs Termux:Widget app)"
+  ak_system_line "Boot hook" "$boot/kiya-boot (needs Termux:Boot app)"
+  ak_system_line "Widgets" "$shortcuts/KiyaVoiceAgent, KiyaPhoneStatus (needs Termux:Widget app)"
   ak_audit_log "automation" "ok" "boot+widget hooks installed" 2>/dev/null || true
 }
 
 ak_automation_status() {
   printf '\n%s🤖 Automation%s\n' "$AK_C_BOLD" "$AK_C_RESET"
-  [ -x "$HOME/.termux/boot/avid-boot" ] && ak_system_line "Boot hook" "installed ✓" \
-                                       || ak_system_line "Boot hook" "— run: avid automation install"
-  [ -x "$HOME/.shortcuts/AvidVoiceAgent" ] && ak_system_line "Widget: voice agent" "installed ✓" \
+  [ -x "$HOME/.termux/boot/kiya-boot" ] && ak_system_line "Boot hook" "installed ✓" \
+                                       || ak_system_line "Boot hook" "— run: kiya automation install"
+  [ -x "$HOME/.shortcuts/KiyaVoiceAgent" ] && ak_system_line "Widget: voice agent" "installed ✓" \
                                            || ak_system_line "Widget: voice agent" "—"
 }
 
@@ -228,7 +229,7 @@ ak_remote_status() {
   printf '\n%s🌐 Remote access%s\n' "$AK_C_BOLD" "$AK_C_RESET"
   if ak_has tailscale; then
     local ip; ip="$(tailscale ip -4 2>/dev/null | head -n 1)"
-    ak_system_line "Tailscale" "${ip:+$ip ✓ (use it for avid api/web from your PC)}"
+    ak_system_line "Tailscale" "${ip:+$ip ✓ (use it for kiya api/web from your PC)}"
     [ -n "$ip" ] || ak_system_line "Tailscale" "installed, not connected"
   else
     ak_system_line "Tailscale" "— install the Tailscale app (recommended private remote access)"

@@ -6,10 +6,10 @@ Usage: stt_transcribe.py <audio-file> [fa|en|auto]
 
 Engines, in order:
   1. Vosk with a local model (best for Persian, tiny footprint):
-       /root/.avid-launcher/vosk-model-fa        (fa)
-       /root/.avid-launcher/vosk-model-en-us     (en)
-       /root/.avid-launcher/vosk-model           (any)
-     Install with: avid voice install   (from Termux)
+       /root/.kiya/vosk-model-fa        (fa)
+       /root/.kiya/vosk-model-en-us     (en)
+       /root/.kiya/vosk-model           (any)
+     Install with: kiya voice install   (from Termux)
   2. faster-whisper (WhisperModel, default "tiny"; env WHISPER_MODEL)
 
 Output: transcript only on stdout. Progress/errors go to stderr.
@@ -22,7 +22,7 @@ import sys
 import wave
 from pathlib import Path
 
-BASE = Path("/root/.avid-launcher")
+BASE = Path("/root/.kiya")
 
 
 def eprint(*a):
@@ -115,7 +115,7 @@ def main() -> int:
         if text:
             print(text)
             return 0
-    eprint("No STT engine available. Install it with: avid voice install")
+    eprint("No STT engine available. Install it with: kiya voice install")
     return 3
 
 

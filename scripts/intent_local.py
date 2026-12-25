@@ -65,7 +65,7 @@ def main() -> int:
 
     # ── toast / say / notify ──────────────────────────────
     if "toast" in t:
-        return emit("toast", message=after("toast") or "Avid agent")
+        return emit("toast", message=after("toast") or "Kiya agent")
     if "بگو" in fa and "سلام" in fa and len(fa.split()) <= 4:
         return emit("toast", message=after("بگو") or fa)
     m = re.search(r"^(?:بگو|پیام بده)[:\s]+(.+)$", fa)
@@ -73,7 +73,7 @@ def main() -> int:
         return emit("toast", message=m.group(1))
     if "notify" in t or "یادآوری" in fa or "اعلان" in fa:
         msg = after("notify", "یادآوری کن", "یادآوری", "اعلان") or fa
-        return emit("notify", title="Avid Agent", text=msg, message=msg)
+        return emit("notify", title="Kiya Agent", text=msg, message=msg)
 
     # ── general Ubuntu tasks (download / install / media / web) ──
     if any(w in t for w in ("youtube", "download", "install", "ffmpeg", "yt-dlp")) or \

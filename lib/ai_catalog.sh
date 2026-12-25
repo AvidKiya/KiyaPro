@@ -93,6 +93,6 @@ ak_ai_show_free_catalog() {
     printf '  %s %-22s %s\n' "$(ak_ai_cost_label "$t")" "$(ak_ai_label "$t" 2>/dev/null || printf '%s' "$t")" "$(ak_ai_free_note "$t")"
     printf '    models: %s\n' "$(ak_ai_free_models "$t" | tr '\n' ' ' | sed 's/ *$//')"
   done
-  printf '\n  Tip: keys go in ~/.termux-avid-kiya/ai.env (chmod 600) — never commit that file.\n'
-  printf '  OpenCode free models are live-listed with:  avid ubuntu shell  →  opencode models\n\n'
+  printf '\n  Tip: keys go in ~/.termux-kiya/ai.env (chmod 600) — never commit that file.\n'
+  printf '  OpenCode free models are live-listed with:  kiya ubuntu shell  →  opencode models\n\n'
 }

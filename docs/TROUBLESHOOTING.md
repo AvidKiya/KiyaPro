@@ -10,10 +10,10 @@
    echo "$AK_NO_LAUNCHER" "$AK_LAUNCHER_SHOWN" "$AK_STARTUP_MENU"
    ```
    Unset the first two (`unset AK_NO_LAUNCHER AK_LAUNCHER_SHOWN`) and ensure
-   `AK_STARTUP_MENU="1"` in `~/.termux-avid-kiya/config`.
+   `AK_STARTUP_MENU="1"` in `~/.termux-kiya/config`.
 3. Confirm the hook exists:
    ```bash
-   grep -A3 AVID_KIYA_LAUNCHER ~/.bashrc
+   grep -A3 KIYA_LAUNCHER ~/.bashrc
    ```
    If missing, re-run `bash install.sh`.
 4. Non-interactive shells (scripts, `bash -c`) intentionally skip the menu.
@@ -30,11 +30,11 @@ The check looks for the rootfs in both proot-distro layouts:
 `$PREFIX/var/lib/proot-distro/containers/ubuntu/rootfs` (proot-distro ≥ 5)
 or `$PREFIX/var/lib/proot-distro/installed-rootfs/ubuntu` (older).
 On Kiya Pro < 4.4.2 with proot-distro ≥ 5 the new layout was missed —
-update (`avid update`) and re-run `avid setup`; Ubuntu is detected,
+update (`kiya update`) and re-run `kiya setup`; Ubuntu is detected,
 not re-downloaded. Diagnostics:
 
 ```bash
-avid ubuntu info
+kiya ubuntu info
 echo "$PREFIX"
 ls "$PREFIX/var/lib/proot-distro/containers/" "$PREFIX/var/lib/proot-distro/installed-rootfs/" 2>/dev/null
 ```
@@ -55,16 +55,26 @@ shows exactly which tools are present. On 4.4.2 or older: wait
 nothing is damaged (every step is idempotent). Then update and resume:
 
 ```bash
-avid update    # or re-run the one-command installer
-avid setup     # finished steps are skipped; AI/voice steps complete
+kiya update    # or re-run the one-command installer
+kiya setup     # finished steps are skipped; AI/voice steps complete
 ```
+
+## `kiya: command not found` right after updating
+
+The command was renamed from `avid` to `kiya` in 4.4.9 and the
+app dir from `~/.termux-avid-kiya` to `~/.termux-kiya` —
+install/update migrates both automatically (config/ai.env/logs
+preserved, old dir removed). If your current shell still offers
+only `avid`, close and reopen Termux (or run `exec bash -i`) so
+the refreshed `~/.bashrc` block and PATH take effect. Quick
+check: `ls ~/.termux-kiya/bin/kiya && hash -r`.
 
 ## Voice says ready but English commands fail
 
 Before 4.4.8 the voice pack could print "ready (fa + en models)"
 while the English model was actually missing. Run
-`avid voice status` — it now shows fa/en separately. Fix with
-`avid voice install` (fetches only the missing model; routes:
+`kiya voice status` — it now shows fa/en separately. Fix with
+`kiya voice install` (fetches only the missing model; routes:
 curl → retry → wget → http).
 
 ## An AI CLI shows "install failed" but the step moved on
@@ -75,28 +85,28 @@ github.com URL), and failures print their real error tail. If a
 tool still ends in the verification table as `[ ] not installed`:
 
 ```bash
-avid ai status          # what is present right now
-avid ai gemini          # retry just that tool (or qwen/aider/...)
+kiya ai status          # what is present right now
+kiya ai gemini          # retry just that tool (or qwen/aider/...)
 proot-distro login ubuntu -- npm --version   # npm must exist inside Ubuntu
 ```
 
 On ≤ 4.4.6, `npm` could be missing inside Ubuntu entirely (node
 leaked in from Termux via proot PATH, npm did not) — update and
-re-run `avid setup`; the patch now installs nodejs+npm via apt
+re-run `kiya setup`; the patch now installs nodejs+npm via apt
 automatically. Remember `mode=free` intentionally leaves the
 paid CLIs (MiMo/Claude/Codex) uninstalled: use
-`avid setup all` for everything.
+`kiya setup all` for everything.
 
 ## `mimo: command not found` inside Ubuntu
 
 ```bash
-avid ai mimo        # reinstall/repair + PATH fix + symlink
+kiya ai mimo        # reinstall/repair + PATH fix + symlink
 # inside Ubuntu:
 which mimo; ls -l /root/.mimocode/bin/mimo /usr/local/bin/mimo
 echo "$PATH"
 ```
 
-The patcher writes `/etc/profile.d/avid-launcher.sh` and a fish conf so the
+The patcher writes `/etc/profile.d/kiya-launcher.sh` and a fish conf so the
 PATH survives new shells — start a fresh Ubuntu session after patching.
 
 ## Arrow-key menu glitches in my terminal
@@ -120,7 +130,7 @@ when offline. Location: `AK_WTTR_LOCATION="36.46,52.86"` or a city name.
 
 ## `proot-distro install` fails
 
-- Check free space (`avid health` reports it; Ubuntu needs ~1 GB+ free).
+- Check free space (`kiya health` reports it; Ubuntu needs ~1 GB+ free).
 - Check network/DNS inside Termux (`curl -I https://wttr.in`).
 - Retry with a clean removal: menu → installer → *Reinstall from zero*.
 - Storage permission helps for shared folders: `termux-setup-storage`.
@@ -128,7 +138,7 @@ when offline. Location: `AK_WTTR_LOCATION="36.46,52.86"` or a city name.
 ## Web dashboard won't start / port busy
 
 ```bash
-avid web            # uses AK_WEB_PORT (default 8765)
+kiya web            # uses AK_WEB_PORT (default 8765)
 # or change the port in config: AK_WEB_PORT="9000"
 curl http://127.0.0.1:8765/healthz
 ```
@@ -142,8 +152,8 @@ Every installer/uninstaller run saves a timestamped copy before touching the
 file:
 
 ```bash
-ls -t ~/.bashrc.pre-avid-* | head -1
-cp "$(ls -t ~/.bashrc.pre-avid-* | head -1)" ~/.bashrc
+ls -t ~/.bashrc.pre-kiya-* | head -1
+cp "$(ls -t ~/.bashrc.pre-kiya-* | head -1)" ~/.bashrc
 ```
 
 ## Exiting Ubuntu/fish closes Termux?
@@ -162,17 +172,17 @@ Your Termux packages themselves are untouched by uninstall; remove them
 manually only if you really mean it (`pkg uninstall …`).
 
 
-## AI provider (`avid api`) / phone agent
+## AI provider (`kiya api`) / phone agent
 
 - **`/v1/models` is empty** — no AI CLI is installed in Ubuntu yet, or the
-  rootfs wasn't found. Run `avid ai status`, then `avid ai opencode` (or any
-  tool), and use it once (`avid ai run-opencode`) to finish its login.
+  rootfs wasn't found. Run `kiya ai status`, then `kiya ai opencode` (or any
+  tool), and use it once (`kiya ai run-opencode`) to finish its login.
 - **Chat returns 401** — `AK_API_TOKEN` is set; send
   `Authorization: Bearer <token>`. Unset the token only on localhost.
 - **Chat returns 502 with auth errors** — the CLI inside Ubuntu is not
-  logged in. Run it interactively once: `avid ai run-claude`, etc.
+  logged in. Run it interactively once: `kiya ai run-claude`, etc.
 - **`api:<model>` says no key** — put `OPENAI_API_KEY` (and optionally
-  `OPENAI_BASE_URL`) in `~/.termux-avid-kiya/ai.env` via `avid ai providers`.
+  `OPENAI_BASE_URL`) in `~/.termux-kiya/ai.env` via `kiya ai providers`.
 - **Provider works on the phone but not from my PC** — it's bound to
   `127.0.0.1` by default. Set `AK_API_HOST="0.0.0.0"` **and** a strong
   `AK_API_TOKEN`, same Wi-Fi/LAN only, never expose it to the internet.
@@ -182,18 +192,18 @@ manually only if you really mean it (`pkg uninstall …`).
   for Termux:API and an explicit confirmation in the agent loop
   (or `AK_PHONE_CONFIRM="1"` in non-interactive mode).
 - **Phone agent returns no JSON** — the chosen CLI replied with prose.
-  Try a stronger model (`avid phone agent claude`) or rephrase the task
+  Try a stronger model (`kiya phone agent claude`) or rephrase the task
   briefly; the raw reply is shown for debugging.
 
 
-## Voice (`avid voice`)
+## Voice (`kiya voice`)
 
 - **"No microphone recorder available"** — install the Termux:API app
   (preferred) or `pkg install sox`; grant the microphone permission.
 - **Empty transcript** — speak closer/louder, increase
-  `AK_VOICE_SECONDS`, check `avid voice status`; install the offline pack
-  with `avid voice install` (Vosk small-fa model) if Android STT is absent.
-- **Transcribe fails inside Ubuntu** — engine missing: `avid voice install`
+  `AK_VOICE_SECONDS`, check `kiya voice status`; install the offline pack
+  with `kiya voice install` (Vosk small-fa model) if Android STT is absent.
+- **Transcribe fails inside Ubuntu** — engine missing: `kiya voice install`
   creates `/opt/voice-venv` (Vosk) and downloads fa/en models; re-run it.
 - **TTS silent** — `termux-tts-speak` needs the Termux:API app and a TTS
   engine/voice for `AK_VOICE_TTS_LANG` (fa-IR needs a Persian voice in

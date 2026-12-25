@@ -9,7 +9,7 @@
 #    bash setup.sh --ai-none    # launcher + Ubuntu only
 #
 #  Equivalent to:  bash install.sh --full --yes
-#  (After installation, `avid setup` re-runs just the setup part.)
+#  (After installation, `kiya setup` re-runs just the setup part.)
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

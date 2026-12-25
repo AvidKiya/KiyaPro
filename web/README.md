@@ -1,9 +1,9 @@
-# Web dashboard — `avid web`
+# Web dashboard — `kiya web`
 
 Local, **read-only** status page. Python 3 standard library only — no `pip install`, no Flask.
 
 ```bash
-avid web
+kiya web
 # → http://127.0.0.1:8765
 ```
 
@@ -13,7 +13,7 @@ avid web
 | `GET /api/status` | JSON snapshot: system, config/bashrc-block presence, Ubuntu + MiMo detection, Termux tools |
 | `GET /healthz` | `ok` |
 
-Configure in `~/.termux-avid-kiya/config`:
+Configure in `~/.termux-kiya/config`:
 
 ```bash
 AK_WEB_HOST="127.0.0.1"   # keep localhost (recommended)

@@ -12,10 +12,10 @@ jobs:
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: ShellCheck (all shell code)
-        run: shellcheck -S warning -x install.sh uninstall.sh update.sh install-remote.sh setup.sh bin/avid lib/*.sh scripts/*.sh tests/run_tests.sh
+        run: shellcheck -S warning -x install.sh uninstall.sh update.sh install-remote.sh setup.sh bin/kiya lib/*.sh scripts/*.sh tests/run_tests.sh
       - name: Syntax checks (bash + python)
         run: |
-          bash -n install.sh uninstall.sh update.sh install-remote.sh setup.sh bin/avid lib/*.sh scripts/*.sh tests/run_tests.sh
+          bash -n install.sh uninstall.sh update.sh install-remote.sh setup.sh bin/kiya lib/*.sh scripts/*.sh tests/run_tests.sh
           python3 -m py_compile web/app.py web/provider.py scripts/stt_transcribe.py scripts/intent_local.py
       - name: Run test suite (mocked Termux, throwaway HOME)
         run: bash tests/run_tests.sh

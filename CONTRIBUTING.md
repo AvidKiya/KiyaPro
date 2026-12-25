@@ -5,7 +5,7 @@ Thanks for helping improve Kiya Pro!
 ## Ground rules
 
 1. **Never rewrite the user's `~/.bashrc` from zero.** All hooks go through
-   the marked block (`# >>> AVID_KIYA_LAUNCHER >>>`) with a backup first.
+   the marked block (`# >>> KIYA_LAUNCHER >>>`) with a backup first.
 2. **Never clobber an existing user config** on install.
 3. Interactive-only code (menus) must degrade gracefully: non-TTY →
    numbered prompts, `TERM=dumb`/`NO_COLOR` → plain text.
@@ -18,7 +18,7 @@ Thanks for helping improve Kiya Pro!
 - Bash with `set -u` where feasible; quote everything; local variables.
 - ShellCheck-clean at `-S warning` (CI enforces it):
   ```bash
-  shellcheck -S warning -x install.sh uninstall.sh update.sh bin/avid lib/*.sh scripts/*.sh tests/*.sh
+  shellcheck -S warning -x install.sh uninstall.sh update.sh bin/kiya lib/*.sh scripts/*.sh tests/*.sh
   ```
 - Functions are namespaced `ak_*`; libraries use load-guards.
 - English comments in code; docs in both English and Persian are welcome.
