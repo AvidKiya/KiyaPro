@@ -126,25 +126,46 @@ pack_voice() {
     run_bounded 600 "Vosk pip" /opt/voice-venv/bin/pip install -U pip vosk </dev/null || warn "vosk pip install failed/timed out"
   fi
   mkdir -p /root/.avid-launcher
-  fetch_model() { # URL DESTDIR
-    if [ ! -d "$2" ]; then
-      if run_bounded 600 "Vosk model download" curl -fsSL --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip; then
-        unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
-          && mv /root/.avid-launcher/vosk-model-*/ "$2" 2>/dev/null || warn "model unpack failed: $2"
-      elif run_bounded 600 "Vosk model download (retry)" curl -fsSL --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip; then
-        unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
-          && mv /root/.avid-launcher/vosk-model-*/ "$2" 2>/dev/null || warn "model unpack failed: $2"
-      else
-        warn "model download failed/timed out after retry: $2"
-      fi
+  fetch_model() { # URL DESTDIR EXTRACTED_DIR
+    [ -f "$2/conf/mfcc.conf" ] && return 0
+    local ok_dl=""
+    if run_bounded 600 "Vosk model download" curl -fsSL --retry 3 --retry-delay 5 --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip </dev/null; then
+      ok_dl=1
+    elif run_bounded 600 "Vosk model download (retry)" curl -fsSL --retry 3 --retry-delay 5 --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip </dev/null; then
+      ok_dl=1
+    elif have wget && run_bounded 600 "Vosk model download (wget)" wget -q -O /tmp/vosk-model.zip "$1" </dev/null; then
+      warn "Vosk model: curl route failed, wget fallback worked for $2"
+      ok_dl=1
+    elif run_bounded 600 "Vosk model download (http)" curl -fsSL --retry 3 --retry-delay 5 --connect-timeout 10 --max-time 600 "${1/https:/http:}" -o /tmp/vosk-model.zip </dev/null; then
+      warn "Vosk model: https route failed, http fallback worked for $2"
+      ok_dl=1
     fi
+    if [ -n "$ok_dl" ]; then
+      # Move ONLY this model's extracted dir: a broad vosk-model-* glob
+      # also matches the already-installed other-language model dir,
+      # which made mv fail and the en model never landed.
+      if unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
+         && [ -d "/root/.avid-launcher/$3" ] \
+         && mv "/root/.avid-launcher/$3" "$2" 2>/dev/null; then
+        ok "Vosk model ready: $2"
+      else
+        warn "model unpack failed: $2 (zip may be truncated — re-run: avid voice install)"
+      fi
+    else
+      warn "model download failed after all routes (curl/https/wget/http): $2 — re-run: avid voice install"
+    fi
+    rm -f /tmp/vosk-model.zip
   }
-  fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip" "/root/.avid-launcher/vosk-model-fa"
-  fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip" "/root/.avid-launcher/vosk-model-en-us"
-  if [ -x /opt/voice-venv/bin/python ] && /opt/voice-venv/bin/python -c 'import vosk' 2>/dev/null; then
+  fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip" "/root/.avid-launcher/vosk-model-fa" "vosk-model-small-fa-0.42"
+  fetch_model "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip" "/root/.avid-launcher/vosk-model-en-us" "vosk-model-small-en-us-0.15"
+  local fa_ok="" en_ok="" eng_ok=""
+  [ -f /root/.avid-launcher/vosk-model-fa/conf/mfcc.conf ] && fa_ok=1
+  [ -f /root/.avid-launcher/vosk-model-en-us/conf/mfcc.conf ] && en_ok=1
+  if [ -x /opt/voice-venv/bin/python ] && /opt/voice-venv/bin/python -c 'import vosk' 2>/dev/null; then eng_ok=1; fi
+  if [ -n "$eng_ok" ] && [ -n "$fa_ok" ] && [ -n "$en_ok" ]; then
     ok "Vosk voice engine ready (fa + en models)"
   else
-    warn "Vosk not verified — check network and re-run: avid voice install"
+    warn "Vosk incomplete: engine=$([ -n "$eng_ok" ] && echo ok || echo MISSING) fa-model=$([ -n "$fa_ok" ] && echo ok || echo MISSING) en-model=$([ -n "$en_ok" ] && echo ok || echo MISSING) — re-run: avid voice install"
   fi
 }
 
@@ -165,12 +186,14 @@ pack_capabilities() {
 }
 
 pack_health() {
-  step "Security tools present in Ubuntu"
+  step "Security tools present in Ubuntu (check only — installs nothing)"
+  local missing=0 t
   for t in nmap whatweb nikto sqlmap gobuster ffuf john hashid hashcat gdb radare2 \
            binwalk exiftool steghide hydra rustscan dirsearch; do
     if have "$t"; then printf '  \x1b[32m[✓]\x1b[0m %-10s %s\n' "$t" "$(command -v "$t")"
-    else printf '  \x1b[2m[ ]\x1b[0m %-10s missing\n' "$t"; fi
+    else printf '  \x1b[2m[ ]\x1b[0m %-10s missing\n' "$t"; missing=$((missing + 1)); fi
   done
+  [ "$missing" -gt 0 ] && printf '  \x1b[2m  (%s missing — install with: avid cyber full)\x1b[0m\n' "$missing"
 }
 
 case "$PACK" in

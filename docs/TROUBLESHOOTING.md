@@ -59,6 +59,14 @@ avid update    # or re-run the one-command installer
 avid setup     # finished steps are skipped; AI/voice steps complete
 ```
 
+## Voice says ready but English commands fail
+
+Before 4.4.8 the voice pack could print "ready (fa + en models)"
+while the English model was actually missing. Run
+`avid voice status` — it now shows fa/en separately. Fix with
+`avid voice install` (fetches only the missing model; routes:
+curl → retry → wget → http).
+
 ## An AI CLI shows "install failed" but the step moved on
 
 Since 4.4.7 every installer tries a fallback route before giving
