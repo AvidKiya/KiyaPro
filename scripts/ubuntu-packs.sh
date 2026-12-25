@@ -68,7 +68,10 @@ run_bounded() {
 }
 pipx_try() {
   have pipx || apt_try pipx
-  run_bounded 600 "pipx $1" pipx install "$1" </dev/null || warn "pipx install $1 failed/timed out"
+  run_bounded 600 "pipx $1" pipx install "$1" </dev/null || \
+    { warn "pipx $1: retrying via PyPI mirror (aliyun)"; \
+      run_bounded 600 "pipx $1 (mirror)" pipx install "$1" --pip-args="-i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com" </dev/null || \
+        warn "pipx install $1 failed/timed out (all routes)"; }
 }
 
 pack_essential() {
@@ -128,8 +131,11 @@ pack_voice() {
       if run_bounded 600 "Vosk model download" curl -fsSL --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip; then
         unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
           && mv /root/.avid-launcher/vosk-model-*/ "$2" 2>/dev/null || warn "model unpack failed: $2"
+      elif run_bounded 600 "Vosk model download (retry)" curl -fsSL --connect-timeout 10 --max-time 600 "$1" -o /tmp/vosk-model.zip; then
+        unzip -q -o /tmp/vosk-model.zip -d /root/.avid-launcher/ \
+          && mv /root/.avid-launcher/vosk-model-*/ "$2" 2>/dev/null || warn "model unpack failed: $2"
       else
-        warn "model download failed/timed out: $2"
+        warn "model download failed/timed out after retry: $2"
       fi
     fi
   }

@@ -59,6 +59,26 @@ avid update    # or re-run the one-command installer
 avid setup     # finished steps are skipped; AI/voice steps complete
 ```
 
+## An AI CLI shows "install failed" but the step moved on
+
+Since 4.4.7 every installer tries a fallback route before giving
+up (npm registry → npmmirror mirror; PyPI → aliyun mirror; OMF →
+github.com URL), and failures print their real error tail. If a
+tool still ends in the verification table as `[ ] not installed`:
+
+```bash
+avid ai status          # what is present right now
+avid ai gemini          # retry just that tool (or qwen/aider/...)
+proot-distro login ubuntu -- npm --version   # npm must exist inside Ubuntu
+```
+
+On ≤ 4.4.6, `npm` could be missing inside Ubuntu entirely (node
+leaked in from Termux via proot PATH, npm did not) — update and
+re-run `avid setup`; the patch now installs nodejs+npm via apt
+automatically. Remember `mode=free` intentionally leaves the
+paid CLIs (MiMo/Claude/Codex) uninstalled: use
+`avid setup all` for everything.
+
 ## `mimo: command not found` inside Ubuntu
 
 ```bash
