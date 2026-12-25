@@ -1,6 +1,6 @@
 # Kiya Pro 🚀
 
-![version](https://img.shields.io/badge/version-4.4.5-7c3aed) ![license](https://img.shields.io/badge/license-MIT-06b6d4) ![platform](https://img.shields.io/badge/Termux%20%7C%20Android-environment) ![shell](https://img.shields.io/badge/bash-5.x-lightgrey) ![tests](https://img.shields.io/badge/tests-68%20passing-brightgreen)
+![version](https://img.shields.io/badge/version-4.4.6-7c3aed) ![license](https://img.shields.io/badge/license-MIT-06b6d4) ![platform](https://img.shields.io/badge/Termux%20%7C%20Android-environment) ![shell](https://img.shields.io/badge/bash-5.x-lightgrey) ![tests](https://img.shields.io/badge/tests-68%20passing-brightgreen)
 
 **فارسی:** لانچر استارتاپ حرفه‌ای برای Termux — موقع باز شدن هر سشن، بین **Termux**، **اوبونتو واقعی (proot-distro)**، نصب‌کننده‌ی اوبونتو و هاب مدیریتی کامل انتخاب می‌کنید. نسخه‌ی بازنویسی‌شده و ماژولار پروژه‌ی [AvidKiya/Termux-Ubuntu-Launcher](https://github.com/AvidKiya/Termux-Ubuntu-Launcher) با رابط کاربری تمیز، منوی جهت‌دار (↑↓)، نصب امن و بدون تخریب، تست خودکار و مستندات دوزبانه.
 

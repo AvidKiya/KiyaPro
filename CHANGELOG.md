@@ -3,6 +3,24 @@
 All notable changes to Avid Kiya Termux Ubuntu Launcher PRO.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.4.6] — 2026-12-25
+
+### Changed
+- **fish + Oh My Fish + batman theme: explicit confirmation.**
+  Detection behaviour was already correct and is unchanged: the
+  fish package is installed only if missing (pkg/apt check), the
+  OMF framework only if `type -q omf` fails (a manual
+  `curl -L …/oh-my-fish/bin/install | fish` install is detected
+  and not re-downloaded), and the batman theme is always ensured
+  (`omf install batman` + activation — a no-op when already
+  present). What changed is visibility: both the Termux-side
+  installer and the Ubuntu patch now print a clear
+  `[✓] batman theme active` on success, or an actionable warning
+  (`fish -c 'omf theme batman'`) if activation failed, instead of
+  succeeding silently. This applies independently in Termux and
+  inside Ubuntu (separate fish installs); menu options 1/2 land
+  in fish with the batman prompt when it is active.
+
 ## [4.4.5] — 2026-12-25
 
 ### Fixed

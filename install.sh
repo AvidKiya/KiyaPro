@@ -185,7 +185,11 @@ if [ "$WITH_FISH" = "1" ] && command -v fish >/dev/null 2>&1 && [ "$DRY_RUN" = "
   # must skip this cosmetic step, never hang the installer.
   run_bounded 120 "Oh My Fish (Termux)" fish -c 'type -q omf; or curl -fsSL --connect-timeout 10 --max-time 30 https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install | fish' </dev/null || warn "Oh My Fish install failed/timed out (fish itself is fine)"
   run_bounded 90 "batman theme (Termux)" fish -c 'omf install batman' </dev/null || true
-  timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1 || true
+  if timeout 30 fish -c 'omf theme batman' </dev/null >/dev/null 2>&1 || timeout 30 fish -c 'omf batman' </dev/null >/dev/null 2>&1; then
+    ok "batman theme active ✓"
+  else
+    warn "batman theme could not be activated (fish/OMF themselves are fine) — retry anytime: fish -c 'omf theme batman'"
+  fi
   ok "fish theme step done (failures are non-fatal)."
 else
   warn "Skipped (minimal / --no-fish / fish unavailable)."
