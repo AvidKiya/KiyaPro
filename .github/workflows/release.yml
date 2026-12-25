@@ -3,15 +3,20 @@ name: Attach release asset
 # Builds KiyaPro.zip from the release tag and attaches it to the
 # GitHub Release (replaces the manual zip-upload step in docs/GITHUB_FA.md).
 #
-# Flow: create the Release in GitHub UI (Releases -> Draft a new release,
-# tag e.g. v4.4.1, publish) — this workflow then runs automatically,
-# archives the tagged tree as KiyaPro.zip (exec bits preserved) and
-# uploads it to that release. It can also be run manually from the
-# Actions tab with an explicit tag.
+# Triggers:
+# - Release published in the GitHub UI -> attaches the zip to that release.
+# - This workflow file changed on main -> re-attaches the zip to the
+#   latest release (handy right after this workflow itself lands).
+# - Manual dispatch from the Actions tab with an explicit tag.
+# In every case the zip is built with `git archive <tag>`, so its
+# contents match the tagged release exactly (exec bits preserved).
 
 on:
   release:
     types: [published]
+  push:
+    branches: [main]
+    paths: [.github/workflows/release.yml]
   workflow_dispatch:
     inputs:
       tag:
@@ -30,14 +35,17 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.event.release.tag_name }}
           fetch-depth: 0
-      - name: Build KiyaPro.zip from tag
-        run: git archive --format=zip -o KiyaPro.zip HEAD && ls -lh KiyaPro.zip
-      - name: Upload asset to release
+      - name: Build KiyaPro.zip from release tag and upload
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           TAG="${INPUT_TAG:-$RELEASE_TAG}"
-          echo "Attaching KiyaPro.zip to release $TAG"
+          if [ -z "$TAG" ]; then
+            TAG="$(gh release view --json tagName --jq .tagName)"
+          fi
+          echo "Attaching KiyaPro.zip (from $TAG) to release $TAG"
+          git archive --format=zip -o KiyaPro.zip "$TAG"
+          ls -lh KiyaPro.zip
           gh release upload "$TAG" KiyaPro.zip --clobber
