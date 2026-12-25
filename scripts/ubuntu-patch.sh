@@ -157,7 +157,13 @@ if ! have npm; then
   warn "npm not found inside Ubuntu — installing nodejs+npm via apt"
   apt_try nodejs npm
 fi
-have npm && run_bounded 300 "npm self-update" npm install -g npm@latest </dev/null || true
+# npm@latest needs node ^22.22.2 / ^24.15 / >=26 — on 22.22.1 it dies with
+# an engine error; npm@11 (node >=22.9 or ^20.17) is the safe fallback.
+if have npm; then
+  run_bounded 300 "npm self-update" npm install -g npm@latest </dev/null || \
+    run_bounded 300 "npm self-update (npm@11)" npm install -g npm@11 </dev/null || \
+    warn "npm self-update failed (non-fatal — the installed npm still works)"
+fi
 
 # ── 4 · lolcat (optional, cosmetic) ──────────────────────────
 if ! have lolcat && have gem; then
@@ -279,13 +285,22 @@ ai_npm_install "${AK_INSTALL_COPILOT:-0}" "@github/copilot"           copilot  "
 if [ "${AK_INSTALL_AIDER:-0}" = "1" ]; then
   step "Aider"
   have pipx || apt_try pipx
-  run_bounded 600 "Aider (pipx)" pipx install aider-chat </dev/null || run_bounded 600 "Aider upgrade (pipx)" pipx upgrade aider-chat </dev/null || \
-  run_bounded 600 "Aider (pip)" pip install --user --break-system-packages aider-chat </dev/null || \
-    { warn "Aider: direct PyPI failed — retrying via mirror (aliyun)"; \
-      run_bounded 600 "Aider (pip mirror)" pip install --user --break-system-packages -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com aider-chat </dev/null || \
-        err "Aider install failed/timed out (all routes)"; }
   export PATH="$HOME/.local/bin:$PATH"
-  have aider && ok "aider → $(command -v aider)"
+  if ! have aider; then
+    run_bounded 600 "Aider (pipx)" pipx install aider-chat </dev/null || \
+    run_bounded 600 "Aider (pip)" pip install --user --break-system-packages aider-chat </dev/null || \
+      { warn "Aider: direct PyPI failed — retrying via mirror (aliyun)"; \
+        run_bounded 600 "Aider (pip mirror)" pip install --user --break-system-packages -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com aider-chat </dev/null || true; }
+  fi
+  if ! have aider; then
+    # A stale/half-finished pipx venv makes `pipx install` exit 0 with
+    # "already installed" while no binary exists — clear it and force.
+    warn "Aider: binary missing after install — clearing stale pipx venv and forcing reinstall"
+    run_bounded 120 "Aider (pipx cleanup)" pipx uninstall aider-chat </dev/null || true
+    run_bounded 600 "Aider (pipx force)" pipx install --force aider-chat </dev/null || \
+    run_bounded 600 "Aider (pip mirror)" pip install --user --break-system-packages -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com aider-chat </dev/null || true
+  fi
+  have aider && ok "aider → $(command -v aider)" || err "Aider install failed/timed out (all routes)"
 fi
 
 # ── 7 · Summary ──────────────────────────────────────────────

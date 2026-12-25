@@ -110,6 +110,12 @@ ak_launcher_kiya_task() {
 }
 
 ak_launcher_main() {
+  # AK_STARTUP_HUB=1 (config): open the full Kiya hub right away.
+  # Exiting the hub lands back in the normal shell.
+  if ak_is_yes "${AK_STARTUP_HUB:-0}" && [ -x "$AK_DIR/bin/kiya" ]; then
+    "$AK_DIR/bin/kiya" menu || true
+    return 0
+  fi
   # First screen: Android/Termux + Ubuntu logos, status strip, then menu.
   # (Falls back to the classic banner screen if logos.sh is missing.)
   if declare -F ak_startup_screen >/dev/null 2>&1; then

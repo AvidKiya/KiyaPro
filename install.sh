@@ -287,11 +287,15 @@ if [ "$WITH_FISH" = "1" ]; then
     backup_file "$FISH_CONF"
     cat > "$FISH_CONF" <<EOF
 # >>> KIYA_LAUNCHER >>>
-# If Termux starts in fish, hand over to bash once so the launcher menu shows.
+# At the first interactive fish session, open the Kiya hub once — you
+# never have to type `kiya` (AK_STARTUP_MENU=0 disables this).
 if status is-interactive
-    if not set -q AK_LAUNCHER_SHOWN; and test -f "$APP_DIR/scripts/launcher.sh"
-        set -gx AK_LAUNCHER_SHOWN 1
-        exec bash -i
+    if not set -q AK_LAUNCHER_SHOWN; and test -x "$APP_DIR/bin/kiya"
+        if set -q AK_STARTUP_MENU; and test "$AK_STARTUP_MENU" = "0"
+        else
+            set -gx AK_LAUNCHER_SHOWN 1
+            $APP_DIR/bin/kiya
+        end
     end
 end
 # <<< KIYA_LAUNCHER <<<
